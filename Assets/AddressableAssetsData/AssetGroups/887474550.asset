@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: 887474550
+  m_EditorClassIdentifier: 
+  m_GroupName: 887474550
+  m_GUID: cecf4daec0a651546baac0162915e163
+  m_SerializeEntries:
+  - m_GUID: 36be289d700e1f54b815b8218a9c5b08
+    m_Address: Assets/_Project/Art/Ui/Ui_White.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 68e6db2ebdc24f95958faec2be5558d6
+    m_Address: Assets/TextMesh Pro/Shaders/TMP_SDF.shader
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: af3da8f560a308b4dbcf555b9f5090b9
+    m_Address: Assets/TextMesh Pro/White Gradient.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b3cff59260a34f9429a026d37f6501c8
+    m_Address: Assets/TextMesh Pro/Fonts/bubblegum-sans.regular.ttf
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bfa0963497482cc41a876eca11c43cfa
+    m_Address: Assets/TextMesh Pro/Fonts/bubblegum-sans.regular SDF.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: c8365367f22810a439a4f21bdbbbfe66, type: 2}
+    - {fileID: 11400000, guid: b26d428e83e4efe478c81b4feced12e5, type: 2}

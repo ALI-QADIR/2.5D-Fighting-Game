@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: -1052319861
+  m_EditorClassIdentifier: 
+  m_GroupName: -1052319861
+  m_GUID: e4d66ef4587974440b9f9ee444d98b59
+  m_SerializeEntries:
+  - m_GUID: ee3252019180e67428777f8b1ea0002e
+    m_Address: Assets/_Project/Art/Textures/Env/Tex_ColorPallete.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ef905fd2af7dac34e84daf0d6105dd7f
+    m_Address: Assets/_Project/Art/Materials/Env/Mat_ColorPalette-Toon.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 60ef2d73365790a4fb117fca09bd7f15, type: 2}
+    - {fileID: 11400000, guid: 85e6f4a7078110a449b44f90bd5cbc1b, type: 2}

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: -1650534073
+  m_EditorClassIdentifier: 
+  m_GroupName: -1650534073
+  m_GUID: 068b5b94948768c4db23f4ee35e655d7
+  m_SerializeEntries:
+  - m_GUID: a14ba9152e73b4275ad167cc73bcb9ea
+    m_Address: Assets/Decimate/Grid Master/Textures/GM-Pattern-04.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 95af20d1ab506cb4f8c7565ef4576e72, type: 2}
+    - {fileID: 11400000, guid: 24d02fa47fc29204788f35e58ad58d0d, type: 2}

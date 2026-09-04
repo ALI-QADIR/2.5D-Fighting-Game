@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90167117d0064de3a047d40487c986e0, type: 3}
+  m_Name: DefaultAutoGroupGeneratorSettings
+  m_EditorClassIdentifier: 
+  InputRules:
+  - {fileID: 11400000, guid: 30729283e2b85534787af78bca71b038, type: 2}
+  OutputRules:
+  - {fileID: 11400000, guid: 5caec72b8ac0225498758ffbf2888e6e, type: 2}
+  m_RemoveUnnecessaryEntries: 0
+  m_RemoveEmptyGroups: 1
+  m_RemoveAddressableScenesFromBuildProfile: 1
+  m_SortAddressableGroups: 1
+  m_ScanForUnsupportedFiles: 0
+  m_LastProcessingStep: 100
+  m_ProcessReport: 0
+  m_LogLevel: 0

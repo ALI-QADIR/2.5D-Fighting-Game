@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: -857035320
+  m_EditorClassIdentifier: 
+  m_GroupName: -857035320
+  m_GUID: 0a758c17eaf0981498b4236a3a40f5fa
+  m_SerializeEntries:
+  - m_GUID: 04fba6b2fe86e494ead6d00cc7c46539
+    m_Address: Assets/_Project/Scenes/Tutorial.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 21c5983f27449d54ca44e1b68877040c
+    m_Address: Assets/_Project/Art/Ui/Ui_ArrowLeft.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2c7509a0670736a4aa577ce52580f28e
+    m_Address: Assets/_Project/Art/Ui/Ui_Splash_TripleAxMetAlc.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 34bf4e889e787f74facb77603d140ccd
+    m_Address: Assets/_Project/Art/Audio/AudioMixer.mixer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ace1ac863540b4428ac44ee786998d7
+    m_Address: Assets/TextMesh Pro/On Gradient.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4bba85ef0d23c2343a637da2d4c1d46e
+    m_Address: Assets/_Project/Scenes/CharacterSelectScreen.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7bc707049e1d50a4db5db078d15c003e
+    m_Address: Assets/_Project/Art/Materials/Mat_Tutorial_BackWall.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 981c4f82f29c55c40bd7cd16acb27446
+    m_Address: Assets/_Project/Art/Audio/Aud_ButtonClick_2.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a4efd0fd366aade4a88f150d2e5f0301
+    m_Address: Assets/_Project/Prefabs/UiPawn.prefab
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a5243ad567f8edd438dda79b90564ef1
+    m_Address: Assets/_Project/Scenes/MainMenu.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c6887aaa858674918a1e3ad2f0ce6e04
+    m_Address: Assets/_Project/Art/Textures/GM-Corners.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d98a750e0d437974887afd501b8d4380
+    m_Address: Assets/_Project/Art/Ui/Ui_Icon_Back.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db82dc9c84568b14dab74d9fabeeeb44
+    m_Address: Assets/_Project/Art/Audio/Aud_ButtonClick.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e5973219e2ce11740969daf39b8df28e
+    m_Address: Assets/TextMesh Pro/Off Gradient.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7f7c42547a679543812ef7dddd4672f
+    m_Address: Assets/_Project/Scriptables/Player Settings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e9a030aa465d49d439876bd7c5fc6423
+    m_Address: Assets/_Project/Art/Materials/Mat_Tutorial_Floor.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: dfba1f4916d293540ac69e5a5a0df6b2, type: 2}
+    - {fileID: 11400000, guid: 4154f759a6de2b34ab0318959db6ef77, type: 2}

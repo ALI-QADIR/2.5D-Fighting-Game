@@ -15,7 +15,7 @@ MonoBehaviour:
   m_DefaultGroup: acd6c6a437aae0549b534b0f2d7fd41b
   m_currentHash:
     serializedVersion: 2
-    Hash: ac310112bf5b9d16c0e0aa9307ac6de9
+    Hash: 38e2b6a6c761b89c31eb3208617e8ae9
   m_OptimizeCatalogSize: 0
   m_BuildRemoteCatalog: 0
   m_CatalogRequestsTimeout: 0
@@ -33,6 +33,7 @@ MonoBehaviour:
   m_UniqueBundleIds: 0
   m_EnableJsonCatalog: 0
   m_NonRecursiveBuilding: 1
+  m_AllowNestedBundleFolders: 0
   m_CCDEnabled: 0
   m_maxConcurrentWebRequests: 3
   m_UseUWRForLocalBundles: 0
@@ -41,6 +42,7 @@ MonoBehaviour:
   m_BundleRedirectLimit: -1
   m_SharedBundleSettings: 0
   m_SharedBundleSettingsCustomGroupIndex: 0
+  m_simulatedLoadDelay: 0.1
   m_ContiguousBundles: 1
   m_StripUnityVersionFromBundleBuild: 0
   m_DisableVisibleSubAssetRepresentations: 0
@@ -59,10 +61,46 @@ MonoBehaviour:
   m_BuildAddressablesWithPlayerBuild: 0
   m_overridePlayerVersion: '[UnityEditor.PlayerSettings.bundleVersion]'
   m_GroupAssets:
-  - {fileID: 11400000, guid: 1d961e4eb51c25c4b8aec8516ebb586f, type: 2}
-  - {fileID: 11400000, guid: 311d2018d6f318941bd787ffafed2d48, type: 2}
-  - {fileID: 11400000, guid: be9677a5c81c94043859271b6a16f866, type: 2}
+  - {fileID: 11400000, guid: 369bbff0e230c78498836d5c9ca4532b, type: 2}
+  - {fileID: 11400000, guid: f3f1f408cc2ea7248b8d5e713e055e04, type: 2}
+  - {fileID: 11400000, guid: 336c9cd59613c5b43bec24fb9793bee0, type: 2}
+  - {fileID: 11400000, guid: 20f0cfd64422e424291d7d44fa7ad625, type: 2}
+  - {fileID: 11400000, guid: f578591bd376bf24ea3b7feb33554eee, type: 2}
+  - {fileID: 11400000, guid: d39335e2e8bc63a4293929b725d09981, type: 2}
+  - {fileID: 11400000, guid: e422c3ace125db544a3f700b83270e70, type: 2}
+  - {fileID: 11400000, guid: 2f038bca0cadefd40974495fa1eca18f, type: 2}
+  - {fileID: 11400000, guid: 6f096aaa14a72d74ea3290d0c8f50908, type: 2}
+  - {fileID: 11400000, guid: b698cfd71abb7c84ca2d3456deb46b0e, type: 2}
+  - {fileID: 11400000, guid: 4847793b441726b4ea0091c0b4d903bb, type: 2}
+  - {fileID: 11400000, guid: 806985d985d46c74999402ff4fee9fde, type: 2}
+  - {fileID: 11400000, guid: b715e142596b8f14885c3b16d634ce68, type: 2}
+  - {fileID: 11400000, guid: 062d7be19f810464f893c02427d0651b, type: 2}
+  - {fileID: 11400000, guid: e1f49b63b62a1a046aa3e1f540766bbf, type: 2}
+  - {fileID: 11400000, guid: a5d6f45f0a6c3c1479255a51f415c64a, type: 2}
+  - {fileID: 11400000, guid: f8d16a6f4bb17524e8bb0942fe11827f, type: 2}
+  - {fileID: 11400000, guid: ce56786b1a250b741a1babcd6ff46583, type: 2}
+  - {fileID: 11400000, guid: 918003cfa158f824099fd57f3017cd70, type: 2}
+  - {fileID: 11400000, guid: fe0648666e001c54a87305928757eaca, type: 2}
+  - {fileID: 11400000, guid: d82e5d4a6facec549be97a597d634940, type: 2}
+  - {fileID: 11400000, guid: 43fdfda48f15b8e4a8abd150d0001c30, type: 2}
+  - {fileID: 11400000, guid: 8d718c498fe3d8443bf366d3547cbfee, type: 2}
+  - {fileID: 11400000, guid: 417aaedf152b90a49b04dec934c19f70, type: 2}
+  - {fileID: 11400000, guid: 26bd9259054d36946b3076b3fddc85b7, type: 2}
+  - {fileID: 11400000, guid: 5482b8d4c60b7b94eba8f3972b2ef196, type: 2}
+  - {fileID: 11400000, guid: b499016f89c11eb4e8113435b5fdb22f, type: 2}
+  - {fileID: 11400000, guid: 63ecf74348aa2d54f90e3216c7e272e8, type: 2}
+  - {fileID: 11400000, guid: a845ce005fea1734db37acd60d63bc67, type: 2}
+  - {fileID: 11400000, guid: 3ae02bd7f6cc837439d5ce8045287999, type: 2}
+  - {fileID: 11400000, guid: 1f17b4db921bea447ad4b0747f910e0b, type: 2}
+  - {fileID: 11400000, guid: 70f0cb44728bd9e4198d36fc09bc3c74, type: 2}
   - {fileID: 11400000, guid: 777346ac38125b045aec45b18d4cbf9b, type: 2}
+  - {fileID: 11400000, guid: 366471019acdc3d4996e196934bec796, type: 2}
+  - {fileID: 11400000, guid: 99bef38b9602df54a972520787e58377, type: 2}
+  - {fileID: 11400000, guid: 433ded9fe9e1079498f88bab0ce06bc2, type: 2}
+  - {fileID: 11400000, guid: 2e272e9268e280c4ba5191ccc577622c, type: 2}
+  - {fileID: 11400000, guid: fd42d9102bf13444198a9cf6341ada1b, type: 2}
+  - {fileID: 11400000, guid: d7f9a42e13ac85a4c86650fb295d1b31, type: 2}
+  - {fileID: 11400000, guid: db946b8028f10d24aa8c4806dc2d7772, type: 2}
   m_BuildSettings:
     m_LogResourceManagerExceptions: 1
     m_BundleBuildPath: Temp/com.unity.addressables/AssetBundles

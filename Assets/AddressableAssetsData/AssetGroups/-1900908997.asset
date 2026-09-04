@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: -1900908997
+  m_EditorClassIdentifier: 
+  m_GroupName: -1900908997
+  m_GUID: 72e320b312beec944922cba076552df7
+  m_SerializeEntries:
+  - m_GUID: ddfbf0098dab347a5a8e63dff74e76b0
+    m_Address: Assets/Decimate/Grid Master/URP/Materials/GM-Grid-14-URP.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 23ebfd4c368c8b444a40e15ab87ef0fa, type: 2}
+    - {fileID: 11400000, guid: 7638ef703eb2e974fa4420edeb016468, type: 2}

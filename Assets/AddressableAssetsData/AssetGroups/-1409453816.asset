@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: -1409453816
+  m_EditorClassIdentifier: 
+  m_GroupName: -1409453816
+  m_GUID: 895f42c8c64ad364cb2d65a6cc9dbc52
+  m_SerializeEntries:
+  - m_GUID: 0b34dd5a1a3f7134ebf11452788e1030
+    m_Address: Assets/_Project/Art/Models/RoundCube.fbx
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 27fb1126f1320de49803b55b18195b19
+    m_Address: Assets/_Project/Art/Textures/Characters/Tex_GlassesBody-Base.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 491cf5b947c82db4e905e5f7f9203901
+    m_Address: Assets/_Project/Art/Animations/RoundCubeAnimationController.controller
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 617aed249efc61a4a96a3882e60fcf7b
+    m_Address: Assets/_Project/Art/Textures/Characters/Tex_GlassesLens-Base.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6e5e60d7a92f31d49809134a025a6e4e
+    m_Address: Assets/_Project/Art/Materials/Characters/Mat_GlassesBody.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9dbf58f782177164e80e95f5ad34af9b
+    m_Address: Assets/_Project/Art/Animations/Anim_RoundCube_WallSlide.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ee1ec5e38c1d6d846989beb3c7b7a9a9
+    m_Address: Assets/_Project/Art/Textures/Characters/Tex_Gloves-Base.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fb51deeda35cd5a4eb1e6029dbe40c11
+    m_Address: Assets/_Project/Art/Materials/Characters/Mat_Gloves.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fce0312ccbd5ee34695a4a417ef065ce
+    m_Address: Assets/_Project/Art/Materials/Characters/Mat_GlassesLens.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 2b3266b6421b9e348b40b5fd49868f7b, type: 2}
+    - {fileID: 11400000, guid: e28921be9886a0d44b4ca330b279eae0, type: 2}

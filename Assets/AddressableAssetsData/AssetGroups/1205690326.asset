@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: 1205690326
+  m_EditorClassIdentifier: 
+  m_GroupName: 1205690326
+  m_GUID: 511fb06c0d85caf4d918c09468c1031a
+  m_SerializeEntries:
+  - m_GUID: 0b08bbbe54b4f234eb0310cbea818dcc
+    m_Address: Assets/Decimate/Grid Master/URP/Materials/Neon-Green.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 29cf8824e3d794736b331aa031ccfade
+    m_Address: Assets/Decimate/Grid Master/URP/Materials/GM-Grid-11-URP.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 34d5d83009c3e484f8fc28bc2b391f0b
+    m_Address: Assets/Decimate/Grid Master/URP/Materials/GM-Grid-04-URP.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 99c9720ab356a0642a771bea13969a05
+    m_Address: Assets/_Project/Scenes/Test.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ad4d3afc5d6de499fbdd24d7987dfbf3
+    m_Address: Assets/Decimate/Grid Master/URP/Materials/GM-Grid-07-URP.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: fed290f191702ad44953130d8c778ebd, type: 2}
+    - {fileID: 11400000, guid: f9534b7f91853994fa6db494c1562602, type: 2}

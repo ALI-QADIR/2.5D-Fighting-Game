@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: -814536877
+  m_EditorClassIdentifier: 
+  m_GroupName: -814536877
+  m_GUID: 5ac3def31fe59494bb70c1535b8ac803
+  m_SerializeEntries:
+  - m_GUID: 70662f61199181a47b34aeb4359f4087
+    m_Address: Assets/_Project/Art/Animations/X-Bot/X Bot@Walking.fbx
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8dd26fb47b780524c9b9009d544fb262
+    m_Address: Assets/_Project/Art/Animations/X-Bot/X Bot@Jump.fbx
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8f7772a06e27814488801aaefbd39e9e
+    m_Address: Assets/_Project/Art/Animations/X-Bot/X Bot@Idle.fbx
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: d433da435c37a0f4c9feac386e8a401a, type: 2}
+    - {fileID: 11400000, guid: 9da6853e3b812084a8136ebb3a5bdc5f, type: 2}

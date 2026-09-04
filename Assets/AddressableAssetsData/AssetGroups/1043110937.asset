@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: 1043110937
+  m_EditorClassIdentifier: 
+  m_GroupName: 1043110937
+  m_GUID: 80d308c618025e242b0bb7f25ebf2ffc
+  m_SerializeEntries:
+  - m_GUID: bc19c3279968a4cd7ba8bbc70af1138b
+    m_Address: Assets/Decimate/Grid Master/Textures/GM-Grid-01.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: ccf625e12f4c52149ba9bc97fd2b88d5, type: 2}
+    - {fileID: 11400000, guid: ee29fa10bb704f14398cc605ca9a3684, type: 2}

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: -1870206951
+  m_EditorClassIdentifier: 
+  m_GroupName: -1870206951
+  m_GUID: 7ea74eba61292944fb97c5eada824f91
+  m_SerializeEntries:
+  - m_GUID: 4370a808eff4549229eed13aafc646db
+    m_Address: Assets/Decimate/Grid Master/Textures/GM-Cross-01.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: a7401c0e45403014c976985877ad1e52, type: 2}
+    - {fileID: 11400000, guid: 9fcaf449eb0b0c748a0b3141399c79ee, type: 2}

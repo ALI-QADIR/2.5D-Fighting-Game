@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: 95326468
+  m_EditorClassIdentifier: 
+  m_GroupName: 95326468
+  m_GUID: 4b149692ec6c8fe4f9697e13969687cd
+  m_SerializeEntries:
+  - m_GUID: 92449acb190e8024a868b3437f78742d
+    m_Address: Assets/_Project/Art/Audio/Aud_Transition.wav
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: b18b6f50761db4f40aa8fe9423b996e7, type: 2}
+    - {fileID: 11400000, guid: cd26b2145c8d7b245966599c361de0fa, type: 2}

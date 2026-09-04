@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: 101932361
+  m_EditorClassIdentifier: 
+  m_GroupName: 101932361
+  m_GUID: 76460f296391d8b4eba48ee3bd673b66
+  m_SerializeEntries:
+  - m_GUID: 52492bc6725e71c41ade6b7bd7ae9d55
+    m_Address: Assets/_Project/Art/Textures/Characters/Tex_CubeBody-Base.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63d3a218972328a4290a86f586df8bde
+    m_Address: Assets/_Project/Art/Materials/Characters/Mat_CubeBody.mat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 16a8fb02beaa2b14d8408d2c56165fba, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: e773635748708d34d97e58bbe5e69a4b, type: 2}
+    - {fileID: 11400000, guid: e459474fbee5df643a151a43e5271726, type: 2}
