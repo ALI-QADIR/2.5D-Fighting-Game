@@ -18,5 +18,6 @@ namespace Smash.StructsAndEnums
 		Tutorial = 2,
 		TutorialUi = 3,
 		Bootstrapper = 4,
+		Koth_Prototype = 5
 	}
 }

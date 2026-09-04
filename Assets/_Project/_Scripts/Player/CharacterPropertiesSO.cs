@@ -1,5 +1,4 @@
 using Smash.Player.AbilityStrategies;
-using UnityEditor.Animations;
 using UnityEngine;
 
 namespace Smash.Player
@@ -9,7 +8,7 @@ namespace Smash.Player
     {
         public string characterName = "X Bot";
         public GameObject characterModel;
-        public AnimatorController animatorController;
+        public RuntimeAnimatorController animatorController;
         public Avatar avatar;
 
         [Header("Attack Strategies")] 

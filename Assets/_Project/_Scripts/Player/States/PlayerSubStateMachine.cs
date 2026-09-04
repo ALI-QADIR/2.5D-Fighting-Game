@@ -284,8 +284,8 @@ namespace Smash.Player.States
 			
 			AddAnyTransition(m_sideSpecialAttackStart, _idleToSideSpecialAttackStartCondition);
 			AddAnyTransition(m_sideSpecialAttackEnd, _idleToSideSpecialAttackEndCondition);
-			AddAnyTransition(m_sideSpecialAttackStart, _movingToSideMainAttackEndCondition);
-			AddAnyTransition(m_sideSpecialAttackEnd, _movingToSideMainAttackEndCondition);
+			AddAnyTransition(m_sideSpecialAttackStart, _movingToSideSpecialAttackStartCondition);
+			AddAnyTransition(m_sideSpecialAttackEnd, _movingToSideSpecialAttackEndCondition);
 			AddTransition(m_sideSpecialAttackStart, m_sideSpecialAttackEnd, m_sideSpecialAttackStartToEndCondition);
 			AddTransition(m_sideSpecialAttackEnd, _entry, m_sideSpecialAttackEndToEntryCondition);
 			

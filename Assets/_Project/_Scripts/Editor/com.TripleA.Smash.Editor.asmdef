@@ -1,0 +1,18 @@
+{
+    "name": "com.TripleA.Smash.Editor",
+    "rootNamespace": "Smash",
+    "references": [
+        "GUID:77fb96915dbd1214aa3495c35d349639"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1033,6 +1033,7 @@ MonoBehaviour:
   m_VerticalAlignment: 256
   m_textAlignment: 65535
   m_characterSpacing: 0
+  m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
   m_lineSpacingMax: 0
@@ -1171,6 +1172,7 @@ MonoBehaviour:
   m_VerticalAlignment: 1024
   m_textAlignment: 65535
   m_characterSpacing: 0
+  m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
   m_lineSpacingMax: 0
@@ -1582,6 +1584,7 @@ MonoBehaviour:
   m_VerticalAlignment: 1024
   m_textAlignment: 65535
   m_characterSpacing: 0
+  m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
   m_lineSpacingMax: 0
@@ -1670,6 +1673,10 @@ MonoBehaviour:
       asset: {fileID: 102900000, guid: 4bba85ef0d23c2343a637da2d4c1d46e, type: 3}
       guid: 4bba85ef0d23c2343a637da2d4c1d46e
     sceneType: 1
+  - sceneReference:
+      asset: {fileID: 102900000, guid: ea7bf5cfca1a92648beb7413481742a3, type: 3}
+      guid: ea7bf5cfca1a92648beb7413481742a3
+    sceneType: 5
 --- !u!4 &1704147657
 Transform:
   m_ObjectHideFlags: 0
