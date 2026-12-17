@@ -12,14 +12,17 @@ namespace Smash.System
 	{
 		[SerializeField] private PlayerInputManager m_playerInputManager;
 		[SerializeField] private PlayerController m_controllerPrefab;
-		[SerializeField] private BasePawn m_pawnPrefab;
 		private Dictionary<int, PlayerController> m_controllers;
 
 		public int CurrentPlayerCount => m_playerInputManager.playerCount;
+		public IEnumerable<int> JoinedPlayerIndices => m_controllers.Keys;
 		
 		public event Action<int> OnPlayerJoined; 
 		public event Action<int> OnPlayerRegained; 
+		/// <summary>Player's device was lost. The player (and its PlayerInput) still exists and may regain it.</summary>
 		public event Action<int> OnPlayerLeft;
+		/// <summary>Player was removed entirely (its PlayerInput destroyed). The slot is free for a new join.</summary>
+		public event Action<int> OnPlayerRemoved;
 
 		#region Unity Methods
 
@@ -54,11 +57,17 @@ namespace Smash.System
 
 		#region Public Methods
 		
-		public void AddInputDeviceAndJoinPlayer(int index, InputDevice device)
+		public bool AddInputDeviceAndJoinPlayer(int index, InputDevice device)
 		{
 			string controlScheme = device is Keyboard ? "Keyboard" : "Gamepad";
-			m_playerInputManager.JoinPlayer(index, -1, controlScheme, device);
+			PlayerInput input = m_playerInputManager.JoinPlayer(index, -1, controlScheme, device);
+			if (input == null)
+			{
+				Debug.LogError($"Failed to join player {index} with device {device.displayName}");
+				return false;
+			}
 			OnPlayerJoined?.Invoke(index);
+			return true;
 		}
 
 		public void DisableAllUiInput()
@@ -113,19 +122,15 @@ namespace Smash.System
 			if (!m_controllers.ContainsValue(ctr))
 			{
 				m_controllers.Add(playerIndex, ctr);
-				// var pawn = Instantiate(m_pawnPrefab, Vector3.zero, Quaternion.identity);
-				// ctr.Initialise();
-				// ctr.EnablePlayerInputAndDisableUiInput();
-				// pawn.SetIndex(playerIndex);
-				// pawn.Initialise();
 			}
 		}
 		
 		private void PlayerLeft(PlayerInput input)
 		{
-			Debug.Log("Player Left");
 			int playerIndex = input.playerIndex;
-			m_controllers.Remove(playerIndex);
+			Debug.Log($"Player {playerIndex} removed");
+			if (m_controllers.Remove(playerIndex))
+				OnPlayerRemoved?.Invoke(playerIndex);
 		}
 
 		#endregion Private Methods
