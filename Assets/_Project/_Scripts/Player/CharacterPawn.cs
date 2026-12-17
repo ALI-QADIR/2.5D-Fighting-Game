@@ -1,19 +1,24 @@
-﻿using System;
-using Smash.Player.AbilityStrategies;
+﻿using Smash.Player.AbilityStrategies;
 using Smash.Player.Components;
 using Smash.Player.States;
 using TripleA.Utils.Extensions;
 using TripleA.StateMachine.FSM;
-using TripleA.Timers.ImprovedTimers;
 using UnityEngine;
 
 namespace Smash.Player
 {
+	/// <summary>
+	/// Composition root for a player character. Holds the serialized references and tuning, builds the state machine,
+	/// and owns three plain C# parts: <see cref="PawnInputRouter"/> (input to move vector and attack flags),
+	/// <see cref="PawnLocomotion"/> (velocity, jump, facing, sensors) and <see cref="PawnCombatRelay"/> (ability
+	/// strategies and attack hooks). Its public members are the surface the sub-state machines,
+	/// <see cref="AnimationEventReceiver"/> and the ability effects use; most are one-line forwarders into those parts.
+	/// </summary>
 	[RequireComponent(typeof(PlayerMotor))]
 	public class CharacterPawn : BasePawn, IEffectReceiver
 	{
 		#region Fields
-		
+
 		[Header("References")]
 		[SerializeField] private PlayerMotor m_motor;
 		// [SerializeField] private LedgeDetector m_ledgeDetector;
@@ -22,7 +27,7 @@ namespace Smash.Player
 		[SerializeField] private PlayerGraphicsController m_graphicsController;
 		[SerializeField] private CharacterHealth m_health;
 		[SerializeField] private CharacterPropertiesSO m_properties;
-		
+
 		[Header("Control Values")]
 		[Space(10)]
 		[SerializeField] private float m_groundGravity;
@@ -46,23 +51,18 @@ namespace Smash.Player
 		[Tooltip("Move input is read relative to this transform's ground-plane axes (the gameplay camera). " +
 		         "Null = world axes: stick right = +X, stick up = +Z.")]
 		[SerializeField] private Transform m_cameraRelativeTo;
-		
+
 		[Header("Timer Values")]
 		[SerializeField] private float m_jumpBufferTime = 0.1f;
 		[SerializeField] private float m_coyoteTime = 0.1f;
-		
+
 		[Header("Apex")]
 		[SerializeField] private float m_apexTime = 0.05f;
 		[SerializeField, Range(0,1)] private float m_apexSpeedBoostRatio = 0.05f;
-		
+
 		private bool m_isKnockedBack;
 		private bool m_isTossedUp;
 
-		public bool IsStunned { get; set; }
-
-		// private bool m_isLaunching;
-		// private bool m_isClimbing;
-		
 		private int m_targetLayers;
 		private Transform m_tr;
 		private StateMachine m_stateMachine;
@@ -78,10 +78,11 @@ namespace Smash.Player
 		#endregion Fields
 
 		#region Properties
-		
+
 		public float CoyoteTime => m_coyoteTime;
 		public float ApexTime => m_apexTime;
-		
+		public bool IsStunned { get; set; }
+
 		public IState CurrentState { get; set; }
 		public PlayerSubStateMachine CurrentStateMachine { get; set; }
 
@@ -102,10 +103,6 @@ namespace Smash.Player
 		internal Transform CameraRelativeTo => m_cameraRelativeTo;
 		internal bool IsInAirborneStateMachine => m_stateMachine.CurrentState is AirborneSubStateMachine;
 
-		#endregion Properties
-
-		#region AttackStrategies
-
 		// Read by the attack states and AnimationEventReceiver; owned by PawnCombatRelay.
 		public AbilityStrategy mainAbilityStrategy => m_combat.MainAbilityStrategy;
 		public AbilityStrategy sideMainAbilityStrategy => m_combat.SideMainAbilityStrategy;
@@ -116,24 +113,127 @@ namespace Smash.Player
 		public AbilityStrategy upSpecialAbilityStrategy => m_combat.UpSpecialAbilityStrategy;
 		public AbilityStrategy downSpecialAbilityStrategy => m_combat.DownSpecialAbilityStrategy;
 
-		#endregion AttackStrategies
-		
-		#region Unity Methods
+		#endregion Properties
+
+		#region Composition
 
 		public override void Initialise()
 		{
 			SetUpComponents();
 
-			SetUpVariables();
+			m_locomotion.SetUpVariables();
 
-			SetUpTimers();
+			m_locomotion.SetUpTimers();
 
 			SetUpGraphics();
-			
+
 			SetUpAttackStrategies();
 
 			SetUpStateMachine();
 		}
+
+		private void SetUpComponents()
+		{
+			m_tr = transform;
+			m_input = new PawnInputRouter(this);
+			m_motor ??= GetComponent<PlayerMotor>();
+			// m_ledgeDetector ??= GetComponent<LedgeDetector>();
+			m_wallDetector ??= GetComponent<WallDetector>();
+			m_ceilingDetector ??= GetComponent<CeilingDetector>();
+			m_graphicsController ??= GetComponent<PlayerGraphicsController>();
+			m_health ??= GetComponent<CharacterHealth>();
+			m_locomotion = new PawnLocomotion(this, m_tr, m_motor, m_wallDetector, m_ceilingDetector, m_input);
+			m_combat = new PawnCombatRelay(this, m_locomotion);
+			SetSelfLayer();
+			SetTargetLayers();
+		}
+
+		private void SetUpGraphics()
+		{
+			Instantiate(m_properties.characterModel, m_tr.position, Quaternion.identity, m_tr);
+			var animator = GetComponent<Animator>();
+			animator.avatar = m_properties.avatar;
+			animator.runtimeAnimatorController = m_properties.animatorController;
+		}
+
+		private void SetUpAttackStrategies()
+		{
+			if (!TryGetComponent<Collider>(out var myCollider))
+			{
+				Debug.LogError("No collider found on character");
+				Debug.Break();
+			}
+
+			m_combat.SetUpAttackStrategies(m_properties, m_tr, m_targetLayers, myCollider);
+		}
+
+		private void SetUpStateMachine()
+		{
+			m_stateMachine = new StateMachine();
+
+			m_groundedState = new GroundedSubStateMachine(this, m_graphicsController,
+				mainAttackDuration: m_properties.mainAbilityStrategyData.AnimDuration,
+				sideMainAttackDuration: m_properties.sideMainAbilityStrategyData.AnimDuration,
+				upMainAttackDuration: m_properties.upMainAbilityStrategyData.AnimDuration,
+				specialAttackDuration: m_properties.specialAbilityStrategyData.AnimDuration,
+				upSpecialAttackDuration: m_properties.upSpecialAbilityStrategyData.AnimDuration);
+
+			m_airborneState = new AirborneSubStateMachine(this, m_graphicsController,
+				mainAttackDuration: m_properties.mainAbilityStrategyData.AnimDuration,
+				sideMainAttackDuration: m_properties.sideMainAbilityStrategyData.AnimDuration,
+				upMainAttackDuration: m_properties.upMainAbilityStrategyData.AnimDuration,
+				specialAttackDuration: m_properties.specialAbilityStrategyData.AnimDuration,
+				upSpecialAttackDuration: m_properties.upSpecialAbilityStrategyData.AnimDuration);
+
+			m_initState = new PlayerInit();
+
+			FuncPredicate groundToAirborne = new(() =>
+				CurrentStateMachine is GroundedSubStateMachine && !m_motor.IsGrounded() &&
+				CurrentState is not (AttackState or HurtState));
+			FuncPredicate airborneToGround = new(() =>
+				CurrentStateMachine is AirborneSubStateMachine && m_motor.IsGrounded() &&
+				CurrentState is not (AttackState or HurtState));
+
+			AddTransition(m_initState, m_groundedState,
+				new FuncPredicate(() => m_stateMachine.CurrentState is PlayerInit && m_motor.IsGrounded()));
+			AddTransition(m_initState, m_airborneState,
+				new FuncPredicate(() => m_stateMachine.CurrentState is PlayerInit && !m_motor.IsGrounded()));
+			AddTransition(m_groundedState, m_airborneState, groundToAirborne);
+			AddTransition(m_airborneState, m_groundedState, airborneToGround);
+
+			m_stateMachine.SetState(m_initState);
+		}
+
+		private void AddTransition(IState from, IState to, IPredicate condition) =>
+			m_stateMachine.AddTransition(from, to, condition);
+
+		private void SetSelfLayer()
+		{
+			string layerName = PlayerIndex == -1 ? "TestPlayer" : $"Player {PlayerIndex}";
+			var layerMask = LayerMask.NameToLayer(layerName);
+			gameObject.layer = layerMask;
+		}
+
+		private void SetTargetLayers()
+		{
+			int selfLayer = gameObject.layer;
+			int layerMask = Physics.AllLayers;
+
+			for (int i = 0; i < 32; i++)
+			{
+				if (Physics.GetIgnoreLayerCollision(selfLayer, i))
+					layerMask &= ~(1 << i);
+			}
+
+			int ignoreLayer = LayerMask.NameToLayer("Ignore Raycast");
+			layerMask &= ~(1 << ignoreLayer);
+
+			m_targetLayers = layerMask;
+		}
+
+		#endregion Composition
+
+		#region Unity Methods
 
 		private void Update()
 		{
@@ -143,25 +243,25 @@ namespace Smash.Player
 		private void FixedUpdate()
 		{
 			m_stateMachine.OnFixedUpdate();
-			
+
 			// CheckForLedge();
 			m_locomotion.CheckWallSlide();
 			m_locomotion.CheckForCeiling();
 			m_locomotion.CheckRotation();
 			m_locomotion.HandleRotation();
-			
+
 			m_motor.CheckForGround();
 
 			m_motor.SetExtendedSensor(m_motor.IsGrounded());
-			
+
 			m_locomotion.HandleVelocity();
-			
+
 			m_motor.SetVelocity(m_locomotion.Velocity);
 		}
 
 		#endregion Unity Methods
 
-		#region Public Methods
+		#region Hurt / IEffectReceiver
 
 		public void ResetKnockBackBool() => m_isKnockedBack = false;
 
@@ -171,7 +271,8 @@ namespace Smash.Player
 			m_isTossedUp = false;
 		}
 
-		#region AbilityEffects
+		public bool IsKnockedBack() => m_isKnockedBack;
+		public bool IsTossedUp() => m_isTossedUp;
 
 		public void TakeDamage(float damage)
 		{
@@ -186,7 +287,7 @@ namespace Smash.Player
 			m_locomotion.Jump(power);
 			m_locomotion.SetInAir();
 		}
-		
+
 		public void HandleTossUpAbility(float power, Vector3 direction, float modifier)
 		{
 			m_graphicsController.SetTossUpParameters(HurtAnimationDirection(direction), 1 / modifier);
@@ -219,21 +320,15 @@ namespace Smash.Player
 			IsStunned = true;
 		}
 
-		#endregion AbilityEffects
-
-		#region IEffectReceiver
-
-		// Adapter surface only: forwards to the existing ability handlers, no new behaviour.
+		// Adapter surface only: forwards to the ability handlers above, no new behaviour.
 		public void ReceiveDamage(float amount, in EffectHit hit) => TakeDamage(amount);
 		public void ReceiveKnockBack(in EffectHit hit) => HandleKnockBackAbility(hit.Magnitude, hit.Direction, hit.Charge);
 		public void ReceiveTossUp(in EffectHit hit) => HandleTossUpAbility(hit.Magnitude, hit.Direction, hit.Charge);
 		public void ReceiveStun(float duration, in EffectHit hit) => HandleStunAbility(duration);
 
-		#endregion IEffectReceiver
-		
-		#region Input Handler
+		#endregion Hurt / IEffectReceiver
 
-		// IInputHandler surface: one-line forwarders into PawnInputRouter (Milestone 5 pass 5.1).
+		#region Input Handler → PawnInputRouter
 
 		public override void SetIndex(int index)
 		{
@@ -267,16 +362,31 @@ namespace Smash.Player
 		/// <summary>Sets (or clears, with null) the transform move input is read relative to. Milestone 3's camera sets this.</summary>
 		public void SetCameraRelativeTo(Transform cameraTransform) => m_cameraRelativeTo = cameraTransform;
 
-		/// <summary>Jump press (from <see cref="PawnInputRouter"/>): jumps now, or buffers it while out of jumps / attacking.</summary>
+		// Called back by PawnInputRouter.
 		internal void RequestJump() => m_locomotion.RequestJump();
+		internal void Rotate(int direction) => m_locomotion.Rotate(direction);
 
-		#endregion Input Handler
+		#endregion Input Handler → PawnInputRouter
 
-		#region State Setters
+		#region Locomotion → PawnLocomotion
 
 		public void SetInAir() => m_locomotion.SetInAir();
-
 		public void SetOnGround() => m_locomotion.SetOnGround();
+		public void SetApex(bool isApex) => m_locomotion.SetApex(isApex);
+		public void SetFalling() => m_locomotion.SetFalling();
+		public void SetOnLedge(bool isLedge) => m_locomotion.SetOnLedge(isLedge);
+		public void SetWallSliding(bool isWallSliding) => m_locomotion.SetWallSliding(isWallSliding);
+
+		public bool IsGrounded() => m_locomotion.IsGrounded();
+		public bool IsRising() => m_locomotion.IsRising();
+		public bool IsFalling() => m_locomotion.IsFalling();
+		public bool IsMoving() => m_locomotion.IsMoving();
+		// public bool IsLedgeGrab() => m_ledgeDetector.IsLedgeDetected();
+		public bool IsWallDetected() => m_locomotion.IsWallDetected();
+
+		#endregion Locomotion → PawnLocomotion
+
+		#region Attack Hooks → PawnCombatRelay
 
 		public void SetMainAttackWindup() => m_combat.SetMainAttackWindup();
 		public void SetMainAttackExecute() => m_combat.SetMainAttackExecute();
@@ -303,139 +413,6 @@ namespace Smash.Player
 		public void SetDownSpecialAttackExecute() => m_combat.SetDownSpecialAttackExecute();
 		public void SetDownSpecialAttackFinish() => m_combat.SetDownSpecialAttackFinish();
 
-		public void SetApex(bool isApex) => m_locomotion.SetApex(isApex);
-
-		public void SetFalling() => m_locomotion.SetFalling();
-
-		public void SetOnLedge(bool isLedge) => m_locomotion.SetOnLedge(isLedge);
-
-		public void SetWallSliding(bool isWallSliding) => m_locomotion.SetWallSliding(isWallSliding);
-
-		#endregion State Setters
-		
-		public bool IsGrounded() => m_locomotion.IsGrounded();
-		public bool IsRising() => m_locomotion.IsRising();
-		public bool IsFalling() => m_locomotion.IsFalling();
-		public bool IsMoving() => m_locomotion.IsMoving();
-		
-		// public bool IsLedgeGrab() => m_ledgeDetector.IsLedgeDetected();
-		public bool IsWallDetected() => m_locomotion.IsWallDetected();
-
-		public bool IsKnockedBack() => m_isKnockedBack;
-		public bool IsTossedUp() => m_isTossedUp;
-
-		#endregion Public Methods
-
-		#region Private Methods
-		
-		/// <summary>Side attacks: face screen/camera left (-1) or right (+1).</summary>
-		internal void Rotate(int direction) => m_locomotion.Rotate(direction);
-		
-		private void SetUpGraphics()
-		{
-			Instantiate(m_properties.characterModel, m_tr.position, Quaternion.identity, m_tr);
-			var animator = GetComponent<Animator>();
-			animator.avatar = m_properties.avatar;
-			animator.runtimeAnimatorController = m_properties.animatorController;
-		}
-
-		private void SetUpAttackStrategies()
-		{
-			if (!TryGetComponent<Collider>(out var myCollider))
-			{
-				Debug.LogError("No collider found on character");
-				Debug.Break();
-			}
-
-			m_combat.SetUpAttackStrategies(m_properties, m_tr, m_targetLayers, myCollider);
-		}
-
-		private void SetUpTimers() => m_locomotion.SetUpTimers();
-
-		private void SetUpVariables() => m_locomotion.SetUpVariables();
-
-		private void SetUpComponents()
-		{
-			m_tr = transform;
-			m_input = new PawnInputRouter(this);
-			m_motor ??= GetComponent<PlayerMotor>();
-			// m_ledgeDetector ??= GetComponent<LedgeDetector>();
-			m_wallDetector ??= GetComponent<WallDetector>();
-			m_ceilingDetector ??= GetComponent<CeilingDetector>();
-			m_graphicsController ??= GetComponent<PlayerGraphicsController>();
-			m_health ??= GetComponent<CharacterHealth>();
-			m_locomotion = new PawnLocomotion(this, m_tr, m_motor, m_wallDetector, m_ceilingDetector, m_input);
-			m_combat = new PawnCombatRelay(this, m_locomotion);
-			SetSelfLayer();
-			SetTargetLayers();
-		}
-
-		private void SetUpStateMachine()
-		{
-			m_stateMachine = new StateMachine();
-
-			m_groundedState = new GroundedSubStateMachine(this, m_graphicsController,
-				mainAttackDuration: m_properties.mainAbilityStrategyData.AnimDuration,
-				sideMainAttackDuration: m_properties.sideMainAbilityStrategyData.AnimDuration,
-				upMainAttackDuration: m_properties.upMainAbilityStrategyData.AnimDuration,
-				specialAttackDuration: m_properties.specialAbilityStrategyData.AnimDuration,
-				upSpecialAttackDuration: m_properties.upSpecialAbilityStrategyData.AnimDuration);
-			
-			m_airborneState = new AirborneSubStateMachine(this, m_graphicsController,
-				mainAttackDuration: m_properties.mainAbilityStrategyData.AnimDuration,
-				sideMainAttackDuration: m_properties.sideMainAbilityStrategyData.AnimDuration,
-				upMainAttackDuration: m_properties.upMainAbilityStrategyData.AnimDuration,
-				specialAttackDuration: m_properties.specialAbilityStrategyData.AnimDuration,
-				upSpecialAttackDuration: m_properties.upSpecialAbilityStrategyData.AnimDuration);
-			
-			m_initState = new PlayerInit();
-
-			FuncPredicate groundToAirborne = new(() =>
-				CurrentStateMachine is GroundedSubStateMachine && !m_motor.IsGrounded() &&
-				CurrentState is not (AttackState or HurtState));
-			FuncPredicate airborneToGround = new(() => 
-				CurrentStateMachine is AirborneSubStateMachine && m_motor.IsGrounded() &&
-				CurrentState is not (AttackState or HurtState));
-			
-			AddTransition(m_initState, m_groundedState, 
-				new FuncPredicate(() => m_stateMachine.CurrentState is PlayerInit && m_motor.IsGrounded()));
-			AddTransition(m_initState, m_airborneState,
-				new FuncPredicate(() => m_stateMachine.CurrentState is PlayerInit && !m_motor.IsGrounded()));
-			AddTransition(m_groundedState, m_airborneState, groundToAirborne);
-			AddTransition(m_airborneState, m_groundedState, airborneToGround);
-			
-			m_stateMachine.SetState(m_initState);
-		}
-
-		private void SetSelfLayer()
-		{
-			string layerName = PlayerIndex == -1 ? "TestPlayer" : $"Player {PlayerIndex}";
-			var layerMask = LayerMask.NameToLayer(layerName);
-			gameObject.layer = layerMask;
-		}
-		
-		private void SetTargetLayers()
-		{
-			int selfLayer = gameObject.layer;
-			int layerMask = Physics.AllLayers;
-		    
-			for (int i = 0; i < 32; i++)
-			{
-				if (Physics.GetIgnoreLayerCollision(selfLayer, i))
-					layerMask &= ~(1 << i);
-			}
-		    
-			int ignoreLayer = LayerMask.NameToLayer("Ignore Raycast");
-			layerMask &= ~(1 << ignoreLayer);
-
-			m_targetLayers = layerMask;
-		}
-
-		private void AddTransition(IState from, IState to, IPredicate condition) =>
-			m_stateMachine.AddTransition(from, to, condition);
-		
-		private void AddAnyTransition(IState to, IPredicate condition) => m_stateMachine.AddAnyTransition(to, condition);
-		
-		#endregion Private Methods
-	}	
+		#endregion Attack Hooks → PawnCombatRelay
+	}
 }
