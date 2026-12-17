@@ -55,13 +55,6 @@ namespace Smash.Player
 		[SerializeField] private float m_apexTime = 0.05f;
 		[SerializeField, Range(0,1)] private float m_apexSpeedBoostRatio = 0.05f;
 		
-		private float m_currentMoveSpeed;
-		private float m_gravity;
-		private float m_currentFallSpeed;
-		private float m_acceleration;
-		private float m_stunDuration;
-		private int m_numberOfJumps;
-		private bool m_isJumping;
 		private bool m_isKnockedBack;
 		private bool m_isTossedUp;
 
@@ -69,23 +62,17 @@ namespace Smash.Player
 
 		// private bool m_isLaunching;
 		// private bool m_isClimbing;
-		private Vector3 m_velocity, m_savedVelocity;
-		private Quaternion m_targetRotation;
-
-		/// <summary>Ground-plane speed below which the pawn counts as standing still (drives Idle/Moving).</summary>
-		private const float k_movingSpeedEpsilon = 0.01f;
 		
 		private int m_targetLayers;
 		private Transform m_tr;
 		private StateMachine m_stateMachine;
-		private CountDownTimer m_jumpBufferTimer;
-		private CountDownTimer m_wallJumpBufferTimer;
 
 		private GroundedSubStateMachine m_groundedState;
 		private AirborneSubStateMachine m_airborneState;
 		private PlayerInit m_initState;
 
 		private PawnInputRouter m_input;
+		private PawnLocomotion m_locomotion;
 
 		#endregion Fields
 
@@ -94,11 +81,25 @@ namespace Smash.Player
 		public float CoyoteTime => m_coyoteTime;
 		public float ApexTime => m_apexTime;
 		
-		/// <summary>World-space ground-plane move direction, magnitude 0..1 (analog tilt preserved).</summary>
-		private Vector3 Direction => InputToWorld(m_input.MoveInput);
-		
 		public IState CurrentState { get; set; }
 		public PlayerSubStateMachine CurrentStateMachine { get; set; }
+
+		// Tuning read live by PawnLocomotion (the serialized values stay here, so the prefab is untouched).
+		internal float GroundGravity => m_groundGravity;
+		internal float GroundSpeed => m_groundSpeed;
+		internal float GroundAcceleration => m_groundAcceleration;
+		internal float AirGravity => m_airGravity;
+		internal float AirSpeed => m_airSpeed;
+		internal float AirAcceleration => m_airAcceleration;
+		internal float MaxFallSpeed => m_maxFallSpeed;
+		internal float JumpPower => m_jumpPower;
+		internal int MaxNumberOfJumps => m_maxNumberOfJumps;
+		internal float WallSlideSpeed => m_wallSlideSpeed;
+		internal float TimeToRotate => m_timeToRotate;
+		internal float JumpBufferTime => m_jumpBufferTime;
+		internal float ApexSpeedBoostRatio => m_apexSpeedBoostRatio;
+		internal Transform CameraRelativeTo => m_cameraRelativeTo;
+		internal bool IsInAirborneStateMachine => m_stateMachine.CurrentState is AirborneSubStateMachine;
 
 		#endregion Properties
 
@@ -142,18 +143,18 @@ namespace Smash.Player
 			m_stateMachine.OnFixedUpdate();
 			
 			// CheckForLedge();
-			CheckWallSlide();
-			CheckForCeiling();
-			CheckRotation();
-			HandleRotation();
+			m_locomotion.CheckWallSlide();
+			m_locomotion.CheckForCeiling();
+			m_locomotion.CheckRotation();
+			m_locomotion.HandleRotation();
 			
 			m_motor.CheckForGround();
 
 			m_motor.SetExtendedSensor(m_motor.IsGrounded());
 			
-			HandleVelocity();
+			m_locomotion.HandleVelocity();
 			
-			m_motor.SetVelocity(m_savedVelocity);
+			m_motor.SetVelocity(m_locomotion.Velocity);
 		}
 
 		#endregion Unity Methods
@@ -180,8 +181,8 @@ namespace Smash.Player
 		public void HandleJumpAbility(float power)
 		{
 			m_motor.ShouldAdjustForGround = false;
-			HandleJump(power);
-			SetInAir();
+			m_locomotion.Jump(power);
+			m_locomotion.SetInAir();
 		}
 		
 		public void HandleTossUpAbility(float power, Vector3 direction, float modifier)
@@ -189,8 +190,8 @@ namespace Smash.Player
 			m_graphicsController.SetTossUpParameters(HurtAnimationDirection(direction), 1 / modifier);
 			m_isTossedUp = true;
 			m_motor.ShouldAdjustForGround = false;
-			HandleJump(power);
-			SetInAir();
+			m_locomotion.Jump(power);
+			m_locomotion.SetInAir();
 		}
 
 		/// <param name="direction">Ground-plane push direction (normalized).</param>
@@ -198,8 +199,8 @@ namespace Smash.Player
 		{
 			m_graphicsController.SetKnockBackParameters(HurtAnimationDirection(direction), 1/modifier);
 			m_isKnockedBack = true;
-			RemoveHorizontalVelocity();
-			m_savedVelocity += Vector3Math.RemoveDotVector(direction, m_tr.up).normalized * force;
+			m_locomotion.RemoveHorizontalVelocity();
+			m_locomotion.AddVelocity(Vector3Math.RemoveDotVector(direction, m_tr.up).normalized * force);
 		}
 
 		/// <summary>
@@ -265,170 +266,115 @@ namespace Smash.Player
 		public void SetCameraRelativeTo(Transform cameraTransform) => m_cameraRelativeTo = cameraTransform;
 
 		/// <summary>Jump press (from <see cref="PawnInputRouter"/>): jumps now, or buffers it while out of jumps / attacking.</summary>
-		internal void RequestJump()
-		{
-			if (m_numberOfJumps <= 0)
-			{
-				if (m_jumpBufferTimer.IsRunning) m_jumpBufferTimer.Reset();	
-				m_jumpBufferTimer.Start();
-				return;
-			}
-
-			if (CurrentState is AttackState)
-			{
-				if (m_jumpBufferTimer.IsRunning) m_jumpBufferTimer.Reset();
-				m_jumpBufferTimer.Start();
-				return;
-			}
-			if (CurrentState is not Coyote && !m_isJumping && m_stateMachine.CurrentState is AirborneSubStateMachine) 
-				m_numberOfJumps--;
-			
-			m_numberOfJumps--;
-			m_isJumping = true;
-			m_motor.ShouldAdjustForGround = false;
-			/* // Wall jumping logic
-			 if (CurrentState is WallSlide or Ledge || (CurrentState is Rising or Apex && IsWallDetected()) || m_wallJumpBufferTimer.IsRunning)
-			{
-				// Fix Z drift when wall Jumping => for now rigid body -> freeze z position
-				float jumpDirectionMultiplier = m_wallJumpBufferTimer.IsRunning ? 0.8f : -1f;
-				Vector3 horizontalVelocity = m_tr.right * (m_wallJumpSideSpeed * jumpDirectionMultiplier);
-				m_savedVelocity += horizontalVelocity;
-				float lookAngle = Mathf.Approximately(m_currentLookAngle, 179) ? 1 : -1;
-				Rotate(lookAngle);
-			}
-			*/
-			HandleJump(m_jumpPower);
-		}
+		internal void RequestJump() => m_locomotion.RequestJump();
 
 		#endregion Input Handler
 
 		#region State Setters
 
-		public void SetInAir()
-		{
-			m_currentMoveSpeed = m_airSpeed;
-			m_gravity = m_airGravity;
-			m_acceleration = m_airAcceleration;
-			m_currentFallSpeed = m_maxFallSpeed;
-		}
+		public void SetInAir() => m_locomotion.SetInAir();
 
-		public void SetOnGround()
-		{
-			m_numberOfJumps = m_maxNumberOfJumps;
-			m_currentMoveSpeed = m_groundSpeed;
-			m_acceleration = m_groundAcceleration;
-			m_gravity = m_groundGravity;
-			
-			m_currentFallSpeed = 0f;
-			
-			RemoveVerticalVelocity();
-			m_motor.ShouldAdjustForGround = true;
-			
-			m_isJumping = false;
-			// m_isLaunching = false;
-
-			HandleJumpBuffer();
-		}
+		public void SetOnGround() => m_locomotion.SetOnGround();
 
 		public void SetMainAttackWindup()
 		{
 			// Debug.Log("Main Attack Wind Up");
-			EnableMovement(false);
-			RemoveVerticalVelocity();
-			m_gravity = 0f;
+			m_locomotion.EnableMovement(false);
+			m_locomotion.RemoveVerticalVelocity();
+			m_locomotion.SuspendGravity();
 		}
 
 		public void SetMainAttackExecute()
 		{
 			// Debug.Log("Main Attack End");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 
 		public void SetMainAttackFinish()
 		{
 			// Debug.Log("Main Attack Finished");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			CurrentStateMachine.MainAttackHold = false;
 			CurrentStateMachine.MainAttackTap = false;
-			SetGravity();
+			m_locomotion.RestoreGravity();
 		}
 
 		public void SetSideMainAttackWindUp()
 		{
 			// Debug.Log("Side Main Attack Windup");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 		
 		public void SetSideMainAttackExecute()
 		{
 			// Debug.Log("Side Main Attack Execute");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 
 		public void SetSideMainAttackFinish()
 		{
 			// Debug.Log("Side Main Attack Finish");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			CurrentStateMachine.SideMainAttackHold = false;
 			CurrentStateMachine.SideMainAttackTap = false;
-			SetGravity();
+			m_locomotion.RestoreGravity();
 		}
 		
 		public void SetUpMainAttackWindUp()
 		{
 			// Debug.Log("Up Main Attack Windup");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 		
 		public void SetUpMainAttackExecute()
 		{
 			// Debug.Log("up Main Attack Execute");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			
 		}
 
 		public void SetUpMainAttackFinish()
 		{
 			// Debug.Log("Up Main Attack Finish");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			CurrentStateMachine.UpMainAttackHold = false;
 			CurrentStateMachine.UpMainAttackTap = false;
-			SetGravity();
+			m_locomotion.RestoreGravity();
 		}
 		
 		public void SetDownMainAttackWindUp()
 		{
 			// Debug.Log("Down Main Attack Windup");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 		
 		public void SetDownMainAttackExecute()
 		{
 			// Debug.Log("Down Main Attack Execute");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 
 		public void SetDownMainAttackFinish()
 		{
 			// Debug.Log("Down Main Attack Finish");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			CurrentStateMachine.DownMainAttackHold = false;
 			CurrentStateMachine.DownMainAttackTap = false;
-			SetGravity();
+			m_locomotion.RestoreGravity();
 		}
 		
 		public void SetSpecialAttackWindup()
 		{
 			// Debug.Log("Special Attack Wind Up");
-			EnableMovement(false);
-			RemoveVerticalVelocity();
-			m_gravity = 0f;
+			m_locomotion.EnableMovement(false);
+			m_locomotion.RemoveVerticalVelocity();
+			m_locomotion.SuspendGravity();
 		}
 
 		public void SetSpecialAttackExecute()
 		{
 			// Debug.Log("Special Attack End");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 
 		public void SetSpecialAttackFinish()
@@ -436,141 +382,91 @@ namespace Smash.Player
 			// Debug.Log("Special Attack Finished");
 			CurrentStateMachine.SpecialAttackHold = false;
 			CurrentStateMachine.SpecialAttackTap = false;
-			EnableMovement(true);
-			SetGravity();
-			HandleJumpBuffer();
+			m_locomotion.EnableMovement(true);
+			m_locomotion.RestoreGravity();
+			m_locomotion.ConsumeJumpBuffer();
 		}
 
 		public void SetSideSpecialAttackWindUp()
 		{
 			// Debug.Log("Side Special Attack Windup");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 		
 		public void SetSideSpecialAttackExecute()
 		{
 			// Debug.Log("Side Special Attack Execute");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 
 		public void SetSideSpecialAttackFinish()
 		{
 			// Debug.Log("Side Special Attack Finish");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			CurrentStateMachine.SideSpecialAttackHold = false;
 			CurrentStateMachine.SideSpecialAttackTap = false;
-			SetGravity();
+			m_locomotion.RestoreGravity();
 		}
 		
 		public void SetUpSpecialAttackWindUp()
 		{
 			// Debug.Log("Up Special Attack Windup");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 		
 		public void SetUpSpecialAttackExecute()
 		{
 			// Debug.Log("up Special Attack Execute");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 
 		public void SetUpSpecialAttackFinish()
 		{
 			// Debug.Log("Up Special Attack Finish");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			CurrentStateMachine.UpSpecialAttackHold = false;
 			CurrentStateMachine.UpSpecialAttackTap = false;
-			SetGravity();
+			m_locomotion.RestoreGravity();
 		}
 		
 		public void SetDownSpecialAttackWindUp()
 		{
 			// Debug.Log("Down Special Attack Windup");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 		
 		public void SetDownSpecialAttackExecute()
 		{
 			// Debug.Log("Down Special Attack Execute");
-			EnableMovement(false);
+			m_locomotion.EnableMovement(false);
 		}
 
 		public void SetDownSpecialAttackFinish()
 		{
 			// Debug.Log("Down Special Attack Finish");
-			EnableMovement(true);
+			m_locomotion.EnableMovement(true);
 			CurrentStateMachine.DownSpecialAttackHold = false;
 			CurrentStateMachine.DownSpecialAttackTap = false;
-			SetGravity();
+			m_locomotion.RestoreGravity();
 		}
 
-		public void SetApex(bool isApex)
-		{
-			if (isApex)
-			{
-				m_currentFallSpeed = 5f;
-				m_currentMoveSpeed += m_apexSpeedBoostRatio * m_currentMoveSpeed;
-			}
-			else
-			{
-				m_currentFallSpeed = m_maxFallSpeed;
-				m_currentMoveSpeed = m_airSpeed;
-			}
-		}
+		public void SetApex(bool isApex) => m_locomotion.SetApex(isApex);
 
-		public void SetFalling()
-		{
-			m_currentFallSpeed = m_maxFallSpeed;
-			m_currentMoveSpeed = m_airSpeed;
-		}
+		public void SetFalling() => m_locomotion.SetFalling();
 
-		public void SetOnLedge(bool isLedge)
-		{
-			if (isLedge)
-			{
-				RemoveVerticalVelocity();
-				// m_ledgeDetector.SetOnLedge();
-				m_currentFallSpeed = 0;
-				m_currentMoveSpeed = 0;
-				m_numberOfJumps = 1;
-				// m_ledgeDetector.ResetSensorHits();
-				m_isJumping = false;
-			}
-			else
-			{
-				m_currentFallSpeed = m_maxFallSpeed;
-			}
-		}
+		public void SetOnLedge(bool isLedge) => m_locomotion.SetOnLedge(isLedge);
 
-		public void SetWallSliding(bool isWallSliding)
-		{
-			if (isWallSliding)
-			{
-				m_currentFallSpeed = m_wallSlideSpeed;
-				m_numberOfJumps = 1;
-				m_wallJumpBufferTimer.Reset();
-				HandleJumpBuffer();
-			}
-			else
-			{
-				m_wallJumpBufferTimer.Start();
-				m_currentFallSpeed = m_maxFallSpeed;
-			}
-		}
+		public void SetWallSliding(bool isWallSliding) => m_locomotion.SetWallSliding(isWallSliding);
 
 		#endregion State Setters
 		
-		public bool IsGrounded() => m_motor.IsGrounded();
-		public bool IsRising() => 
-			Vector3Math.GetDotProduct(m_savedVelocity, m_tr.up) > 0f && !m_motor.IsGrounded();
-		public bool IsFalling() => 
-			Vector3Math.GetDotProduct(m_savedVelocity, m_tr.up) <= 0f && !m_motor.IsGrounded();
-		public bool IsMoving() =>
-			Vector3Math.RemoveDotVector(m_savedVelocity, m_tr.up).sqrMagnitude >
-			k_movingSpeedEpsilon * k_movingSpeedEpsilon && m_motor.IsGrounded();
+		public bool IsGrounded() => m_locomotion.IsGrounded();
+		public bool IsRising() => m_locomotion.IsRising();
+		public bool IsFalling() => m_locomotion.IsFalling();
+		public bool IsMoving() => m_locomotion.IsMoving();
 		
 		// public bool IsLedgeGrab() => m_ledgeDetector.IsLedgeDetected();
-		public bool IsWallDetected() => m_wallDetector.IsWallDetected();
+		public bool IsWallDetected() => m_locomotion.IsWallDetected();
 
 		public bool IsKnockedBack() => m_isKnockedBack;
 		public bool IsTossedUp() => m_isTossedUp;
@@ -580,195 +476,7 @@ namespace Smash.Player
 		#region Private Methods
 		
 		/// <summary>Side attacks: face screen/camera left (-1) or right (+1).</summary>
-		internal void Rotate(int direction)
-		{
-			if (direction == 0) return;
-			/*if (CurrentState is Ledge && !m_isJumping) return;*/
-			SetFacingTarget(InputToWorld(new Vector2(direction, 0f)));
-		}
-
-		/// <summary>
-		/// The character's logical facing axis is its local +X (scanner offsets, projectiles and the wall sensor all
-		/// use transform.right), so "face d" means rotate until transform.right == d.
-		/// </summary>
-		private void SetFacingTarget(Vector3 worldDirection)
-		{
-			Vector3 up = m_tr.up;
-			Vector3 facing = Vector3Math.RemoveDotVector(worldDirection, up);
-			if (facing.sqrMagnitude < k_movingSpeedEpsilon * k_movingSpeedEpsilon) return;
-			m_targetRotation = Quaternion.LookRotation(Vector3.Cross(facing.normalized, up), up);
-		}
-
-		/// <summary>Maps raw stick input onto the ground plane, relative to the camera if one is set.</summary>
-		private Vector3 InputToWorld(Vector2 input)
-		{
-			if (input == Vector2.zero) return Vector3.zero;
-
-			Vector3 up = m_tr != null ? m_tr.up : Vector3.up;
-			Vector3 right = Vector3.right, forward = Vector3.forward;
-			if (m_cameraRelativeTo != null)
-			{
-				Vector3 camRight = Vector3Math.RemoveDotVector(m_cameraRelativeTo.right, up);
-				Vector3 camForward = Vector3Math.RemoveDotVector(m_cameraRelativeTo.forward, up);
-				// A camera looking straight down has no ground-plane forward: derive it from right instead.
-				if (camForward.sqrMagnitude < 1e-4f) camForward = Vector3.Cross(camRight, up);
-				if (camRight.sqrMagnitude > 1e-4f && camForward.sqrMagnitude > 1e-4f)
-				{
-					right = camRight.normalized;
-					forward = camForward.normalized;
-				}
-			}
-			return Vector3.ClampMagnitude(right * input.x + forward * input.y, 1f);
-		}
-
-		/*private void HandleClimb()
-		{
-			m_isClimbing = true;
-			Vector3 verticalVelocity = m_tr.up * m_climbUpSpeed;
-			Vector3 horizontalVelocity = m_tr.right * m_climbSideSpeed;
-			RemoveVerticalVelocity();
-			m_savedVelocity = horizontalVelocity + verticalVelocity;
-		}*/
-
-		/*public bool IsClimbing()
-		{
-			bool temp = m_isClimbing;
-			m_isClimbing = false;
-			return temp;
-		}*/
-		
-		/*private void CheckForLedge()
-		{
-			if (CurrentState is Falling or Apex or Coyote)
-				m_ledgeDetector.CheckForLedge();
-		}*/
-
-		private void CheckWallSlide()
-		{
-			// if (CurrentState is Ledge) return;
-			if (CurrentState is Falling or WallSlide or Rising or Apex)
-			{
-				m_wallDetector.ResetSensorHits();
-				m_wallDetector.CheckForWall();
-			}
-		}
-
-		private void CheckForCeiling()
-		{
-			if (CurrentState is not Rising) return;
-			
-			m_ceilingDetector.ResetSensorHits();
-			m_ceilingDetector.CheckForCeiling();
-			
-			if (!m_ceilingDetector.IsCeilingDetected()) return;
-			
-			Vector3 verticalVelocity =
-				Vector3.Min(Vector3.zero, Vector3Math.ExtractDotVector(m_savedVelocity, m_tr.up));
-			RemoveVerticalVelocity();
-			m_savedVelocity += verticalVelocity;
-		}
-
-		private void SetGravity()
-		{
-			if (m_motor.IsGrounded())
-			{
-				m_gravity = m_groundGravity;
-				m_currentMoveSpeed = m_groundSpeed;
-			}
-			else
-			{
-				m_gravity = m_airGravity;
-				m_currentMoveSpeed = m_airSpeed;
-			}
-		}
-
-		private void HandleRotation()
-		{
-			// Constant angular speed: a full 180 degree turn takes m_timeToRotate, smaller corrections are quicker.
-			float maxDegrees = m_timeToRotate > 0f ? 180f / m_timeToRotate * Time.deltaTime : 360f;
-			m_tr.rotation = Quaternion.RotateTowards(m_tr.rotation, m_targetRotation, maxDegrees);
-		}
-
-		private void CheckRotation()
-		{
-			if (!CurrentStateAllowsRotation()) return;
-			SetFacingTarget(Direction);
-		}
-		
-		private void HandleJump(float jumpPower)
-		{
-			// m_isClimbing = false;
-			Vector3 verticalVelocity = m_tr.up * jumpPower;
-			RemoveVerticalVelocity();
-			m_savedVelocity += verticalVelocity;
-			// Debug.Log(m_savedVelocity);
-		}
-
-		private void HandleLaunch()
-		{
-			RemoveVerticalVelocity();
-			m_isJumping = false;
-			Vector3 verticalVelocity = m_tr.up * m_jumpPower;
-			m_savedVelocity += verticalVelocity;
-		}
-
-		private void HandleJumpBuffer()
-		{
-			if (!m_jumpBufferTimer.IsRunning) return;
-			m_jumpBufferTimer.Reset();
-			HandleJumpInput();
-		}
-
-		private void HandleVelocity()
-		{
-			Vector3 verticalVelocity = Vector3Math.ExtractDotVector(m_savedVelocity, m_tr.up);
-			Vector3 horizontalVelocity = Vector3Math.RemoveDotVector(m_savedVelocity, m_tr.up);
-			
-			AdjustHorizontalVelocity(ref horizontalVelocity);
-			AdjustVerticalVelocity(ref verticalVelocity);
-			
-			m_savedVelocity = horizontalVelocity + verticalVelocity;
-		}
-
-		private void AdjustVerticalVelocity(ref Vector3 verticalVelocity)
-		{
-			verticalVelocity = Vector3.MoveTowards(verticalVelocity, m_tr.up * -m_currentFallSpeed,
-				m_gravity * Time.fixedDeltaTime);
-		}
-
-		private void AdjustHorizontalVelocity(ref Vector3 horizontalVelocity)
-		{
-			// if (CurrentState is MainAttackStart) return;
-			
-			m_velocity = GetMovementVelocity();
-			horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, m_velocity, 
-				m_acceleration * Time.fixedDeltaTime);
-		}
-
-		private Vector3 GetMovementVelocity() => Direction * m_currentMoveSpeed;
-
-		private void RemoveVerticalVelocity()
-		{
-			m_savedVelocity = Vector3Math.RemoveDotVector(m_savedVelocity, m_tr.up);
-		}
-		
-		/// <summary>Clears the whole ground-plane component, keeping only vertical velocity.</summary>
-		private void RemoveHorizontalVelocity()
-		{
-			m_savedVelocity = Vector3Math.ExtractDotVector(m_savedVelocity, m_tr.up);
-		}
-
-		private bool CurrentStateAllowsRotation()
-		{
-			return CurrentState is Idle or Moving or Rising or Falling or Coyote or Apex
-				or SideMainAttackEnd or SideSpecialAttackEnd or SideMainAttackStart or SideSpecialAttackStart;
-		}
-		
-		private void EnableMovement(bool enable)
-		{
-			var speed = m_motor.IsGrounded() ? m_groundSpeed : m_airSpeed;
-			m_currentMoveSpeed = enable ? speed: 0f;
-		}
+		internal void Rotate(int direction) => m_locomotion.Rotate(direction);
 		
 		private void SetUpGraphics()
 		{
@@ -813,21 +521,9 @@ namespace Smash.Player
 			
 		}
 
-		private void SetUpTimers()
-		{
-			m_jumpBufferTimer = new CountDownTimer(m_jumpBufferTime);
-			m_wallJumpBufferTimer = new CountDownTimer(m_jumpBufferTime);
-		}
+		private void SetUpTimers() => m_locomotion.SetUpTimers();
 
-		private void SetUpVariables()
-		{
-			m_currentMoveSpeed = m_groundSpeed;
-			m_gravity = m_airGravity;
-			m_currentFallSpeed = m_maxFallSpeed;
-			m_acceleration = m_groundAcceleration;
-			m_numberOfJumps = m_maxNumberOfJumps;
-			m_targetRotation = m_tr.rotation;
-		}
+		private void SetUpVariables() => m_locomotion.SetUpVariables();
 
 		private void SetUpComponents()
 		{
@@ -839,6 +535,7 @@ namespace Smash.Player
 			m_ceilingDetector ??= GetComponent<CeilingDetector>();
 			m_graphicsController ??= GetComponent<PlayerGraphicsController>();
 			m_health ??= GetComponent<CharacterHealth>();
+			m_locomotion = new PawnLocomotion(this, m_tr, m_motor, m_wallDetector, m_ceilingDetector, m_input);
 			SetSelfLayer();
 			SetTargetLayers();
 		}
