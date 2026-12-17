@@ -43,6 +43,16 @@ bad=[e for e in es if e['level'] in ('error','warn') and not e['message'].starts
 for e in bad[:20]: print('[CONSOLE-'+e['level'].upper()+'] '+e['message'][:200])
 ")
 echo "$results"
+# --level log above excludes warnings/errors; read them separately and count them as failures.
+console=$(for lv in warning error; do
+  "${U[@]}" console get -- --tail 200 --level $lv 2>&1 | python -c "
+import sys,re,json
+t=sys.stdin.read(); m=re.search(r'entries: (\[.*\])',t)
+for e in (json.loads(m.group(1)) if m else [])[:20]: print('[CHECK] console-$lv FAIL '+e['message'].splitlines()[0][:200])
+"
+done)
+[ -n "$console" ] && echo "$console" && results="$results
+$console"
 "${U[@]}" editor.playmode stop >/dev/null 2>&1
 pass=$(echo "$results" | grep -c ' PASS ' || true); fail=$(echo "$results" | grep -c ' FAIL ' || true)
 echo "== $pass passed, $fail failed"

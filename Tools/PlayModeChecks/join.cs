@@ -5,8 +5,10 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Object = UnityEngine.Object;
 
+void Press(Gamepad p, bool down) { using (StateEvent.From(p, out var ev)) { p.buttonEast.WriteValueIntoEvent(down ? 1f : 0f, ev); InputSystem.QueueEvent(ev); } } // buttons are bitfields: no delta events
 var steps = new List<(float at, Action act)>();
 float t0 = Time.time;
 Action tick = null;
@@ -18,8 +20,8 @@ int existing = Gamepad.all.Count(g => g.name.StartsWith("VPad"));
 for (int i = 0; i < 5; i++)
 {
     int n = i;
-    At(0.4f * n, () => { var pad = InputSystem.AddDevice<Gamepad>("VPad" + (existing + n)); InputSystem.QueueDeltaStateEvent(pad.buttonEast, 1f); });
-    At(0.4f * n + 0.15f, () => { var pad = Gamepad.all.First(g => g.name == "VPad" + (existing + n)); InputSystem.QueueDeltaStateEvent(pad.buttonEast, 0f); });
+    At(0.4f * n, () => { var pad = InputSystem.AddDevice<Gamepad>("VPad" + (existing + n)); Press(pad, true); });
+    At(0.4f * n + 0.15f, () => { var pad = Gamepad.all.First(g => g.name == "VPad" + (existing + n)); Press(pad, false); });
 }
 At(3f, () =>
 {

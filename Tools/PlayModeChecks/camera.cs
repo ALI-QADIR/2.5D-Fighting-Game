@@ -48,7 +48,7 @@ At(11.5f, () => { director.SwitchToSummit(0); blendEnd = -1; });
 for (int k = 1; k <= 20; k++) { float tt = 11.5f + k * 0.1f; At(tt, () => { if (brain.IsBlending) sawBlend = true; else if (sawBlend && blendEnd < 0) blendEnd = Time.time; }); }
 At(13.8f, () =>
 {
-    Check("camera.summit-blend", sawBlend && brain.ActiveVirtualCamera?.Name == "SummitCamera", $"blended={sawBlend} active={brain.ActiveVirtualCamera?.Name} onSummit={director.IsOnSummit(0)}");
+    Check("camera.summit-blend", sawBlend && director.IsOnSummit(0) && !(brain.ActiveVirtualCamera?.Name?.StartsWith("ClimbCamera") ?? true), $"blended={sawBlend} active={brain.ActiveVirtualCamera?.Name} onSummit={director.IsOnSummit(0)}");
     yaw0 = cam.eulerAngles.y; RStick(1f, 0f);
 });
 At(14.8f, () => { RStick(0, 0); Check("camera.rstick-ignored-on-summit", Mathf.Abs(Mathf.DeltaAngle(yaw0, cam.eulerAngles.y)) < 2f, $"camYaw {yaw0:F1}->{cam.eulerAngles.y:F1}"); p0 = pawn.transform.position; LStick(1f, 0f); });

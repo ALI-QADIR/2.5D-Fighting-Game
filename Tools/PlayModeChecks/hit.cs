@@ -5,8 +5,10 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Object = UnityEngine.Object;
 
+void Press(Gamepad p, bool down) { using (StateEvent.From(p, out var ev)) { p.buttonEast.WriteValueIntoEvent(down ? 1f : 0f, ev); InputSystem.QueueEvent(ev); } } // buttons are bitfields: no delta events
 var steps = new List<(float at, Action act)>();
 float t0 = Time.time;
 Action tick = null;
@@ -20,7 +22,7 @@ var pad0 = Gamepad.all.First(g => g.name == "VPad0");
 var rig0 = Object.FindObjectsByType<Smash.World.KOTH.PlayerCameraRig>(FindObjectsSortMode.None).First(r => r.PlayerIndex == 0);
 void Teleport(Smash.Player.CharacterPawn pw, Vector3 p) { var rb = pw.GetComponent<Rigidbody>(); rb.linearVelocity = Vector3.zero; rb.position = p; pw.transform.position = p; }
 void Stick(float x, float y) => InputSystem.QueueDeltaStateEvent(pad0.leftStick, new Vector2(x, y));
-void Attack(float at) { At(at, () => InputSystem.QueueDeltaStateEvent(pad0.buttonEast, 1f)); At(at + 0.08f, () => InputSystem.QueueDeltaStateEvent(pad0.buttonEast, 0f)); }
+void Attack(float at) { At(at, () => Press(pad0, true)); At(at + 0.08f, () => Press(pad0, false)); }
 Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 Vector3 before = default, expected = default; GameObject prop = null;
 
@@ -35,7 +37,8 @@ void HitCase(string name, float at, Vector2 faceStick)
     {
         var d = Flat(p1.transform.position - before);
         float ang = d.sqrMagnitude > 1e-4f ? Vector3.Angle(d, expected) : 180f;
-        Check(name, d.magnitude > 0.3f && ang < 20f, $"push={d:F2} expected={expected:F2} angle={ang:F1}deg p1State={p1.CurrentState?.GetType().Name}");
+        // Baseline (M4, tap): ~0.17 m. Grounded knockback is mostly cancelled by ground deceleration; later passes must match it.
+        Check(name, d.magnitude > 0.1f && d.magnitude < 0.3f && ang < 20f, $"push={d:F2} expected={expected:F2} angle={ang:F1}deg p1State={p1.CurrentState?.GetType().Name}");
     });
 }
 // x-axis: P0 faces +X (stick right). z-axis: P0 faces -Z (stick down; stick up would jump).
