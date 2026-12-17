@@ -38,8 +38,13 @@ namespace Smash.Player
 			DPadActionControllerComponent ??= GetComponent<DPadActionController>();
 			UiActionControllerComponent ??= GetComponent<UiActionController>();
 			
+			// PlayerInput raises *either* the C# events or the Unity events, depending on its Notification Behavior.
+			// The PlayerController prefab uses Invoke Unity Events, under which onDeviceLost/onDeviceRegained never
+			// fire, so listen to both to stay correct whichever behavior the prefab uses.
 			_playerInputComponent.onDeviceLost += DeviceLost;
 			_playerInputComponent.onDeviceRegained += DeviceRegained;
+			_playerInputComponent.deviceLostEvent.AddListener(DeviceLost);
+			_playerInputComponent.deviceRegainedEvent.AddListener(DeviceRegained);
 			
 			GameplayCommandInvoker.Debugging = m_enableInvokerDebug;
 			ComboQueueManager.Debugging = m_enableQueueDebug;
@@ -64,6 +69,8 @@ namespace Smash.Player
 		{
 			_playerInputComponent.onDeviceLost -= DeviceLost;
 			_playerInputComponent.onDeviceRegained -= DeviceRegained;
+			_playerInputComponent.deviceLostEvent.RemoveListener(DeviceLost);
+			_playerInputComponent.deviceRegainedEvent.RemoveListener(DeviceRegained);
 		}
 
 		private void Initialise()
