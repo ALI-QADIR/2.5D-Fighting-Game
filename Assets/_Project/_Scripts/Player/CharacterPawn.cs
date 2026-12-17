@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Smash.Player
 {
 	[RequireComponent(typeof(PlayerMotor))]
-	public class CharacterPawn : BasePawn
+	public class CharacterPawn : BasePawn, IEffectReceiver
 	{
 		#region Fields
 		
@@ -185,23 +185,31 @@ namespace Smash.Player
 			SetInAir();
 		}
 		
-		public void HandleTossUpAbility(float power, float direction, float modifier)
+		public void HandleTossUpAbility(float power, Vector3 direction, float modifier)
 		{
-			m_graphicsController.SetTossUpParameters(direction, 1 / modifier);
+			m_graphicsController.SetTossUpParameters(HurtAnimationDirection(direction), 1 / modifier);
 			m_isTossedUp = true;
 			m_motor.ShouldAdjustForGround = false;
 			HandleJump(power);
 			SetInAir();
 		}
 
-		public void HandleKnockBackAbility(float force, float direction, float modifier)
+		/// <param name="direction">Ground-plane push direction (normalized).</param>
+		public void HandleKnockBackAbility(float force, Vector3 direction, float modifier)
 		{
-			m_graphicsController.SetKnockBackParameters(direction, 1/modifier);
+			m_graphicsController.SetKnockBackParameters(HurtAnimationDirection(direction), 1/modifier);
 			m_isKnockedBack = true;
-			var directionVector = direction > 0 ? Vector3.right : Vector3.left;
 			RemoveHorizontalVelocity();
-			m_savedVelocity += directionVector * force;
+			m_savedVelocity += Vector3Math.RemoveDotVector(direction, m_tr.up).normalized * force;
 		}
+
+		/// <summary>
+		/// The hurt blend trees hold two clips at -1 / +1. +1 = pushed along the pawn's facing (hit from behind),
+		/// -1 = pushed against it (hit from the front). Facing is local +X, so for a pawn facing +X this equals the
+		/// old world-X sign. 4-direction reactions are roadmap #10.
+		/// </summary>
+		private float HurtAnimationDirection(Vector3 pushDirection) =>
+			Vector3.Dot(pushDirection, m_tr.right) >= 0f ? 1f : -1f;
 
 		public void HandleStunAbility(float duration)
 		{
@@ -210,6 +218,16 @@ namespace Smash.Player
 		}
 
 		#endregion AbilityEffects
+
+		#region IEffectReceiver
+
+		// Adapter surface only: forwards to the existing ability handlers, no new behaviour.
+		public void ReceiveDamage(float amount, in EffectHit hit) => TakeDamage(amount);
+		public void ReceiveKnockBack(in EffectHit hit) => HandleKnockBackAbility(hit.Magnitude, hit.Direction, hit.Charge);
+		public void ReceiveTossUp(in EffectHit hit) => HandleTossUpAbility(hit.Magnitude, hit.Direction, hit.Charge);
+		public void ReceiveStun(float duration, in EffectHit hit) => HandleStunAbility(duration);
+
+		#endregion IEffectReceiver
 		
 		#region Input Handler
 

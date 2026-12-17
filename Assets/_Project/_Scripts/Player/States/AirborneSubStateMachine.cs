@@ -158,7 +158,8 @@ namespace Smash.Player.States
 			
 			// in air no knock back only toss up
 			_anyToKnockBackCondition = new FuncPredicate(() => _stateMachine.CurrentState is not 
-				(TossUpStart or TossUpEnd or KnockBack) && _pawn.IsKnockedBack());
+				(TossUpStart or TossUpEnd or KnockBack) && _pawn.IsKnockedBack() && !_pawn.IsTossedUp());
+			// ^ backlog #7: an airborne hit that carries a toss-up plays the toss-up only (as grounded already did).
 			
 			base.CreateTransitions();
 		}

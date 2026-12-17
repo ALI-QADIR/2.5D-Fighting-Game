@@ -6,15 +6,38 @@ namespace Smash.Player.AbilityStrategies
 	[Serializable]
 	public abstract class AbilityEffect
 	{
+		/// <summary>Hold time (seconds) that counts as a full charge for every effect.</summary>
+		protected const float k_fullChargeSeconds = 3f;
+
 		public int Priority { get; protected set; }
 		[field: SerializeField, InspectorReadOnly] public bool IsSelfEffect { get; protected set; }
 		public float HeldDuration { protected get; set; }
 		protected float _modifier;
-		
+
+		/// <summary>0 (tap) .. 1 (held for <see cref="k_fullChargeSeconds"/> or longer).</summary>
+		protected float ChargeRatio => Mathf.Clamp01(HeldDuration / k_fullChargeSeconds);
+
 		public abstract void Execute(Collider collider, Collider effectOwner);
 		protected virtual void ModifyEffect(){}
+
+		/// <summary>
+		/// Ground-plane direction from the attacker to the target. If they overlap (no usable direction), falls back
+		/// to the attacker's facing, which is its local +X (transform.right).
+		/// </summary>
+		protected static Vector3 GroundPlaneDirection(Vector3 targetPos, Collider effectOwner, Vector3 up)
+		{
+			if (effectOwner == null) return Vector3.zero;
+			Vector3 direction = Vector3.ProjectOnPlane(targetPos - effectOwner.transform.position, up);
+			if (direction.sqrMagnitude < 1e-4f)
+				direction = Vector3.ProjectOnPlane(effectOwner.transform.right, up);
+			return direction.normalized;
+		}
+
+		protected EffectHit MakeHit(Collider target, Collider effectOwner, float magnitude) =>
+			new(GroundPlaneDirection(target.transform.position, effectOwner, Vector3.up), magnitude, _modifier,
+				HeldDuration, effectOwner);
 	}
-	
+
 
 	[Serializable]
 	public class DamageEffect : AbilityEffect
@@ -29,16 +52,20 @@ namespace Smash.Player.AbilityStrategies
 		public override void Execute(Collider collider, Collider effectOwner)
 		{
 			ModifyEffect();
-			if (collider.TryGetComponent<CharacterPawn>(out var pawn))
-				pawn.TakeDamage(m_maxDamage * _modifier);
+			if (collider.TryGetComponent(out IEffectReceiver receiver))
+			{
+				float amount = m_maxDamage * _modifier;
+				receiver.ReceiveDamage(amount, MakeHit(collider, effectOwner, amount));
+			}
 		}
 
 		protected override void ModifyEffect()
 		{
-			_modifier = m_damageCurve.Evaluate(HeldDuration / 3f); // TODO: remove magic numbers
+			_modifier = m_damageCurve.Evaluate(ChargeRatio);
 		}
 	}
-	
+
+	/// <summary>Self-effect: the attacker's own jump. Pawn-only by nature, so it stays on CharacterPawn.</summary>
 	[Serializable]
 	public class JumpEffect : AbilityEffect
 	{
@@ -49,7 +76,7 @@ namespace Smash.Player.AbilityStrategies
 			IsSelfEffect = true;
 			Priority = 0;
 		}
-		
+
 		public override void Execute(Collider collider, Collider effectOwner)
 		{
 			ModifyEffect();
@@ -61,7 +88,7 @@ namespace Smash.Player.AbilityStrategies
 
 		protected override void ModifyEffect()
 		{
-			_modifier = Mathf.Lerp(0.5f, 1, HeldDuration / 3f); // TODO: remove magic numbers
+			_modifier = Mathf.Lerp(0.5f, 1, ChargeRatio);
 		}
 	}
 
@@ -77,31 +104,24 @@ namespace Smash.Player.AbilityStrategies
 
 		public override void Execute(Collider collider, Collider effectOwner)
 		{
-			CalculateDirection(collider.transform.position, effectOwner.transform.position, out var directionX);
 			ModifyEffect();
-			if (collider.TryGetComponent(out CharacterPawn pawn))
+			EffectHit hit = MakeHit(collider, effectOwner, m_force * _modifier);
+			if (collider.TryGetComponent(out IEffectReceiver receiver))
 			{
-				pawn.HandleKnockBackAbility(m_force * _modifier, directionX, _modifier);
+				receiver.ReceiveKnockBack(hit);
 			}
 			else if (collider.TryGetComponent<Rigidbody>(out var rb))
 			{
-				var direction = directionX > 0 ? Vector3.right : Vector3.left;
-				rb.AddForce(direction * m_force, ForceMode.Impulse);
+				rb.AddForce(hit.Direction * m_force, ForceMode.Impulse);
 			}
-		}
-
-		private void CalculateDirection(Vector3 effectedColliderPos, Vector3 effectOwnerPos, out float directionX)
-		{
-			directionX = (effectedColliderPos - effectOwnerPos).x;
-			directionX = directionX > 0 ? 1 : -1;
 		}
 
 		protected override void ModifyEffect()
 		{
-			_modifier = Mathf.Lerp(0.5f, 1, HeldDuration / 3f);
+			_modifier = Mathf.Lerp(0.5f, 1, ChargeRatio);
 		}
 	}
-	
+
 	[Serializable]
 	public class TossUpEffect : AbilityEffect
 	{
@@ -111,14 +131,15 @@ namespace Smash.Player.AbilityStrategies
 		{
 			Priority = 11; // higher priority than knock back for animation to work
 		}
-		
+
 		public override void Execute(Collider collider, Collider effectOwner)
 		{
-			CalculateDirection(collider.transform.position, effectOwner.transform.position, out var directionX);
 			ModifyEffect();
-			if (collider.TryGetComponent(out CharacterPawn pawn))
+			// Toss height is not charge-scaled (unchanged from before); the charge only speeds the hurt animation.
+			EffectHit hit = MakeHit(collider, effectOwner, m_force);
+			if (collider.TryGetComponent(out IEffectReceiver receiver))
 			{
-				pawn.HandleTossUpAbility(m_force, directionX, _modifier);
+				receiver.ReceiveTossUp(hit);
 			}
 			else if (collider.TryGetComponent(out Rigidbody rb))
 			{
@@ -126,55 +147,9 @@ namespace Smash.Player.AbilityStrategies
 			}
 		}
 
-		private void CalculateDirection(Vector3 effectedColliderPos, Vector3 effectOwnerPos, out float directionX)
-		{
-			directionX = (effectedColliderPos - effectOwnerPos).x;
-			directionX = directionX > 0 ? 1 : -1;
-		}
-
 		protected override void ModifyEffect()
 		{
-			_modifier = Mathf.Lerp(0.5f, 1, HeldDuration / 3f);
-		}
-	}
-
-	// is this needed? for now, a combination of toss up and knock back works, so, no
-	[Serializable]
-	public class LaunchBackEffect : AbilityEffect
-	{
-		[SerializeField] private float m_upForce;
-		[SerializeField] private float m_backForce;
-
-		public LaunchBackEffect()
-		{
-			Priority = 13;
-		}
-		
-		public override void Execute(Collider collider, Collider effectOwner)
-		{
-			CalculateDirection(collider.transform.position, effectOwner.transform.position, out var directionX);
-			ModifyEffect();
-			if (collider.TryGetComponent(out CharacterPawn _))
-			{
-				// pawn.HandleLaunchBackAbility(m_upForce, m_backForce, directionX, _modifier);
-			}
-			else if (collider.TryGetComponent(out Rigidbody rb))
-			{
-				var force = (directionX > 0 ? Vector3.right : Vector3.left) * m_backForce;
-				force += Vector3.up * m_upForce;
-				rb.AddForce(force, ForceMode.Impulse);
-			}
-		}
-
-		private void CalculateDirection(Vector3 effectedColliderPos, Vector3 effectOwnerPos, out float directionX)
-		{
-			directionX = (effectedColliderPos - effectOwnerPos).x;
-			directionX = directionX > 0 ? 1 : -1;
-		}
-
-		protected override void ModifyEffect()
-		{
-			_modifier = Mathf.Lerp(0.5f, 1, HeldDuration / 3f);
+			_modifier = Mathf.Lerp(0.5f, 1, ChargeRatio);
 		}
 	}
 
@@ -187,36 +162,19 @@ namespace Smash.Player.AbilityStrategies
 		{
 			Priority = -1; // lower priority than damage so that stun effect doesn't get overridden. See CharacterPawn.TakeDamage()
 		}
-		
+
 		public override void Execute(Collider collider, Collider effectOwner)
 		{
 			ModifyEffect();
-			if (collider.TryGetComponent(out CharacterPawn pawn))
+			if (collider.TryGetComponent(out IEffectReceiver receiver))
 			{
-				pawn.HandleStunAbility(m_stunDuration);
+				receiver.ReceiveStun(m_stunDuration, MakeHit(collider, effectOwner, m_stunDuration));
 			}
 		}
-		
+
 		protected override void ModifyEffect()
 		{
-			_modifier = Mathf.Lerp(0.5f, 1, HeldDuration / 3f);
-		}
-	}
-
-	[Serializable]
-	public class SlowEffect : AbilityEffect
-	{
-		[SerializeField] private float m_slowDuration;
-		[SerializeField, Range(0, 1)] private float m_slowMultiplier;
-
-		public SlowEffect()
-		{
-			Priority = 10;
-		}
-		
-		public override void Execute(Collider collider, Collider effectOwner)
-		{
-			Debug.Log("Slow");
+			_modifier = Mathf.Lerp(0.5f, 1, ChargeRatio);
 		}
 	}
 

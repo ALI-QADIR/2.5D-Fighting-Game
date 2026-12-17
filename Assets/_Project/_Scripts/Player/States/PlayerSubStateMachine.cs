@@ -239,7 +239,10 @@ namespace Smash.Player.States
 			m_tossUpStartToEndCondition = new FuncPredicate(() => _pawn.IsGrounded() && m_tossUpStart.ElapseTime > k_Toss_Up_Sanity_Check);
 			m_tossUpEndToEntryCondition = new FuncPredicate(() => !_pawn.IsTossedUp());
 			
-			m_anyToStunCondition = new FuncPredicate(() => _stateMachine.CurrentState is not Stun && _pawn.IsStunned);
+			// Backlog #2: when one ability stacks a launch (toss up / knock back) with a stun, the launch reaction plays
+			// first and the stun starts once it ends, instead of the two any-state transitions fighting.
+			m_anyToStunCondition = new FuncPredicate(() => _stateMachine.CurrentState is not Stun && _pawn.IsStunned &&
+				!_pawn.IsTossedUp() && !_pawn.IsKnockedBack());
 			m_stunToEntryCondition = new FuncPredicate(() => !_pawn.IsStunned || m_stun.ElapsedTime >= stunDuration);
 		}
 
