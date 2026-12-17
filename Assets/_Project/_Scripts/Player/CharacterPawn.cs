@@ -73,6 +73,7 @@ namespace Smash.Player
 
 		private PawnInputRouter m_input;
 		private PawnLocomotion m_locomotion;
+		private PawnCombatRelay m_combat;
 
 		#endregion Fields
 
@@ -105,14 +106,15 @@ namespace Smash.Player
 
 		#region AttackStrategies
 
-		[HideInInspector] public AbilityStrategy mainAbilityStrategy;
-		[HideInInspector] public AbilityStrategy sideMainAbilityStrategy;
-		[HideInInspector] public AbilityStrategy upMainAbilityStrategy;
-		[HideInInspector] public AbilityStrategy downMainAbilityStrategy;
-		[HideInInspector] public AbilityStrategy specialAbilityStrategy;
-		[HideInInspector] public AbilityStrategy sideSpecialAbilityStrategy;
-		[HideInInspector] public AbilityStrategy upSpecialAbilityStrategy;
-		[HideInInspector] public AbilityStrategy downSpecialAbilityStrategy;
+		// Read by the attack states and AnimationEventReceiver; owned by PawnCombatRelay.
+		public AbilityStrategy mainAbilityStrategy => m_combat.MainAbilityStrategy;
+		public AbilityStrategy sideMainAbilityStrategy => m_combat.SideMainAbilityStrategy;
+		public AbilityStrategy upMainAbilityStrategy => m_combat.UpMainAbilityStrategy;
+		public AbilityStrategy downMainAbilityStrategy => m_combat.DownMainAbilityStrategy;
+		public AbilityStrategy specialAbilityStrategy => m_combat.SpecialAbilityStrategy;
+		public AbilityStrategy sideSpecialAbilityStrategy => m_combat.SideSpecialAbilityStrategy;
+		public AbilityStrategy upSpecialAbilityStrategy => m_combat.UpSpecialAbilityStrategy;
+		public AbilityStrategy downSpecialAbilityStrategy => m_combat.DownSpecialAbilityStrategy;
 
 		#endregion AttackStrategies
 		
@@ -276,179 +278,30 @@ namespace Smash.Player
 
 		public void SetOnGround() => m_locomotion.SetOnGround();
 
-		public void SetMainAttackWindup()
-		{
-			// Debug.Log("Main Attack Wind Up");
-			m_locomotion.EnableMovement(false);
-			m_locomotion.RemoveVerticalVelocity();
-			m_locomotion.SuspendGravity();
-		}
-
-		public void SetMainAttackExecute()
-		{
-			// Debug.Log("Main Attack End");
-			m_locomotion.EnableMovement(false);
-		}
-
-		public void SetMainAttackFinish()
-		{
-			// Debug.Log("Main Attack Finished");
-			m_locomotion.EnableMovement(true);
-			CurrentStateMachine.MainAttackHold = false;
-			CurrentStateMachine.MainAttackTap = false;
-			m_locomotion.RestoreGravity();
-		}
-
-		public void SetSideMainAttackWindUp()
-		{
-			// Debug.Log("Side Main Attack Windup");
-			m_locomotion.EnableMovement(false);
-		}
-		
-		public void SetSideMainAttackExecute()
-		{
-			// Debug.Log("Side Main Attack Execute");
-			m_locomotion.EnableMovement(false);
-		}
-
-		public void SetSideMainAttackFinish()
-		{
-			// Debug.Log("Side Main Attack Finish");
-			m_locomotion.EnableMovement(true);
-			CurrentStateMachine.SideMainAttackHold = false;
-			CurrentStateMachine.SideMainAttackTap = false;
-			m_locomotion.RestoreGravity();
-		}
-		
-		public void SetUpMainAttackWindUp()
-		{
-			// Debug.Log("Up Main Attack Windup");
-			m_locomotion.EnableMovement(false);
-		}
-		
-		public void SetUpMainAttackExecute()
-		{
-			// Debug.Log("up Main Attack Execute");
-			m_locomotion.EnableMovement(true);
-			
-		}
-
-		public void SetUpMainAttackFinish()
-		{
-			// Debug.Log("Up Main Attack Finish");
-			m_locomotion.EnableMovement(true);
-			CurrentStateMachine.UpMainAttackHold = false;
-			CurrentStateMachine.UpMainAttackTap = false;
-			m_locomotion.RestoreGravity();
-		}
-		
-		public void SetDownMainAttackWindUp()
-		{
-			// Debug.Log("Down Main Attack Windup");
-			m_locomotion.EnableMovement(false);
-		}
-		
-		public void SetDownMainAttackExecute()
-		{
-			// Debug.Log("Down Main Attack Execute");
-			m_locomotion.EnableMovement(false);
-		}
-
-		public void SetDownMainAttackFinish()
-		{
-			// Debug.Log("Down Main Attack Finish");
-			m_locomotion.EnableMovement(true);
-			CurrentStateMachine.DownMainAttackHold = false;
-			CurrentStateMachine.DownMainAttackTap = false;
-			m_locomotion.RestoreGravity();
-		}
-		
-		public void SetSpecialAttackWindup()
-		{
-			// Debug.Log("Special Attack Wind Up");
-			m_locomotion.EnableMovement(false);
-			m_locomotion.RemoveVerticalVelocity();
-			m_locomotion.SuspendGravity();
-		}
-
-		public void SetSpecialAttackExecute()
-		{
-			// Debug.Log("Special Attack End");
-			m_locomotion.EnableMovement(false);
-		}
-
-		public void SetSpecialAttackFinish()
-		{
-			// Debug.Log("Special Attack Finished");
-			CurrentStateMachine.SpecialAttackHold = false;
-			CurrentStateMachine.SpecialAttackTap = false;
-			m_locomotion.EnableMovement(true);
-			m_locomotion.RestoreGravity();
-			m_locomotion.ConsumeJumpBuffer();
-		}
-
-		public void SetSideSpecialAttackWindUp()
-		{
-			// Debug.Log("Side Special Attack Windup");
-			m_locomotion.EnableMovement(false);
-		}
-		
-		public void SetSideSpecialAttackExecute()
-		{
-			// Debug.Log("Side Special Attack Execute");
-			m_locomotion.EnableMovement(false);
-		}
-
-		public void SetSideSpecialAttackFinish()
-		{
-			// Debug.Log("Side Special Attack Finish");
-			m_locomotion.EnableMovement(true);
-			CurrentStateMachine.SideSpecialAttackHold = false;
-			CurrentStateMachine.SideSpecialAttackTap = false;
-			m_locomotion.RestoreGravity();
-		}
-		
-		public void SetUpSpecialAttackWindUp()
-		{
-			// Debug.Log("Up Special Attack Windup");
-			m_locomotion.EnableMovement(false);
-		}
-		
-		public void SetUpSpecialAttackExecute()
-		{
-			// Debug.Log("up Special Attack Execute");
-			m_locomotion.EnableMovement(false);
-		}
-
-		public void SetUpSpecialAttackFinish()
-		{
-			// Debug.Log("Up Special Attack Finish");
-			m_locomotion.EnableMovement(true);
-			CurrentStateMachine.UpSpecialAttackHold = false;
-			CurrentStateMachine.UpSpecialAttackTap = false;
-			m_locomotion.RestoreGravity();
-		}
-		
-		public void SetDownSpecialAttackWindUp()
-		{
-			// Debug.Log("Down Special Attack Windup");
-			m_locomotion.EnableMovement(false);
-		}
-		
-		public void SetDownSpecialAttackExecute()
-		{
-			// Debug.Log("Down Special Attack Execute");
-			m_locomotion.EnableMovement(false);
-		}
-
-		public void SetDownSpecialAttackFinish()
-		{
-			// Debug.Log("Down Special Attack Finish");
-			m_locomotion.EnableMovement(true);
-			CurrentStateMachine.DownSpecialAttackHold = false;
-			CurrentStateMachine.DownSpecialAttackTap = false;
-			m_locomotion.RestoreGravity();
-		}
+		public void SetMainAttackWindup() => m_combat.SetMainAttackWindup();
+		public void SetMainAttackExecute() => m_combat.SetMainAttackExecute();
+		public void SetMainAttackFinish() => m_combat.SetMainAttackFinish();
+		public void SetSideMainAttackWindUp() => m_combat.SetSideMainAttackWindUp();
+		public void SetSideMainAttackExecute() => m_combat.SetSideMainAttackExecute();
+		public void SetSideMainAttackFinish() => m_combat.SetSideMainAttackFinish();
+		public void SetUpMainAttackWindUp() => m_combat.SetUpMainAttackWindUp();
+		public void SetUpMainAttackExecute() => m_combat.SetUpMainAttackExecute();
+		public void SetUpMainAttackFinish() => m_combat.SetUpMainAttackFinish();
+		public void SetDownMainAttackWindUp() => m_combat.SetDownMainAttackWindUp();
+		public void SetDownMainAttackExecute() => m_combat.SetDownMainAttackExecute();
+		public void SetDownMainAttackFinish() => m_combat.SetDownMainAttackFinish();
+		public void SetSpecialAttackWindup() => m_combat.SetSpecialAttackWindup();
+		public void SetSpecialAttackExecute() => m_combat.SetSpecialAttackExecute();
+		public void SetSpecialAttackFinish() => m_combat.SetSpecialAttackFinish();
+		public void SetSideSpecialAttackWindUp() => m_combat.SetSideSpecialAttackWindUp();
+		public void SetSideSpecialAttackExecute() => m_combat.SetSideSpecialAttackExecute();
+		public void SetSideSpecialAttackFinish() => m_combat.SetSideSpecialAttackFinish();
+		public void SetUpSpecialAttackWindUp() => m_combat.SetUpSpecialAttackWindUp();
+		public void SetUpSpecialAttackExecute() => m_combat.SetUpSpecialAttackExecute();
+		public void SetUpSpecialAttackFinish() => m_combat.SetUpSpecialAttackFinish();
+		public void SetDownSpecialAttackWindUp() => m_combat.SetDownSpecialAttackWindUp();
+		public void SetDownSpecialAttackExecute() => m_combat.SetDownSpecialAttackExecute();
+		public void SetDownSpecialAttackFinish() => m_combat.SetDownSpecialAttackFinish();
 
 		public void SetApex(bool isApex) => m_locomotion.SetApex(isApex);
 
@@ -494,31 +347,7 @@ namespace Smash.Player
 				Debug.Break();
 			}
 
-			mainAbilityStrategy = AbilityStrategyFactory.CreateAttackStrategy()
-				.WithScanner(m_properties.mainAbilityStrategyData.ScanningStrategy, m_tr, m_targetLayers)
-				.WithAbilityEffect(m_properties.mainAbilityStrategyData.AbilityEffects)
-				.WithOwningCollider(myCollider);
-			
-			sideMainAbilityStrategy = AbilityStrategyFactory.CreateAttackStrategy()
-				.WithScanner(m_properties.sideMainAbilityStrategyData.ScanningStrategy, m_tr, m_targetLayers)
-				.WithAbilityEffect(m_properties.sideMainAbilityStrategyData.AbilityEffects)
-				.WithOwningCollider(myCollider);
-			
-			upMainAbilityStrategy = AbilityStrategyFactory.CreateAttackStrategy()
-				.WithScanner(m_properties.upMainAbilityStrategyData.ScanningStrategy, m_tr, m_targetLayers)
-				.WithAbilityEffect(m_properties.upMainAbilityStrategyData.AbilityEffects)
-				.WithOwningCollider(myCollider);
-			
-			specialAbilityStrategy = AbilityStrategyFactory.CreateAttackStrategy()
-				.WithScanner(m_properties.specialAbilityStrategyData.ScanningStrategy, m_tr, m_targetLayers)
-				.WithAbilityEffect(m_properties.specialAbilityStrategyData.AbilityEffects)
-				.WithOwningCollider(myCollider);
-			
-			upSpecialAbilityStrategy = AbilityStrategyFactory.CreateAttackStrategy()
-				.WithScanner(m_properties.upSpecialAbilityStrategyData.ScanningStrategy, m_tr, m_targetLayers)
-				.WithAbilityEffect(m_properties.upSpecialAbilityStrategyData.AbilityEffects)
-				.WithOwningCollider(myCollider);
-			
+			m_combat.SetUpAttackStrategies(m_properties, m_tr, m_targetLayers, myCollider);
 		}
 
 		private void SetUpTimers() => m_locomotion.SetUpTimers();
@@ -536,6 +365,7 @@ namespace Smash.Player
 			m_graphicsController ??= GetComponent<PlayerGraphicsController>();
 			m_health ??= GetComponent<CharacterHealth>();
 			m_locomotion = new PawnLocomotion(this, m_tr, m_motor, m_wallDetector, m_ceilingDetector, m_input);
+			m_combat = new PawnCombatRelay(this, m_locomotion);
 			SetSelfLayer();
 			SetTargetLayers();
 		}
