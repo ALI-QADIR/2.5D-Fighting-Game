@@ -1300,7 +1300,6 @@ MonoBehaviour:
   autoUnparentOnAwake: 1
   m_playerInputManager: {fileID: 1520902692}
   m_controllerPrefab: {fileID: 449515351122987479, guid: 24f2b3bd33b539e4cbf9b12625f5d217, type: 3}
-  m_pawnPrefab: {fileID: 5991776475819307800, guid: f540c158a155a4542b495a087d590539, type: 3}
 --- !u!114 &1520902692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1799,6 +1798,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   autoUnparentOnAwake: 1
+  m_debug: 1
 --- !u!4 &2090710062
 Transform:
   m_ObjectHideFlags: 0
