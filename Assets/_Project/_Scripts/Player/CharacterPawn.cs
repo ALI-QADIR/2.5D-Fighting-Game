@@ -71,8 +71,6 @@ namespace Smash.Player
 		// private bool m_isClimbing;
 		private Vector3 m_velocity, m_savedVelocity;
 		private Quaternion m_targetRotation;
-		private Vector2 m_moveInput;
-		private bool m_hasAnalogInput;
 
 		/// <summary>Ground-plane speed below which the pawn counts as standing still (drives Idle/Moving).</summary>
 		private const float k_movingSpeedEpsilon = 0.01f;
@@ -87,6 +85,8 @@ namespace Smash.Player
 		private AirborneSubStateMachine m_airborneState;
 		private PlayerInit m_initState;
 
+		private PawnInputRouter m_input;
+
 		#endregion Fields
 
 		#region Properties
@@ -95,7 +95,7 @@ namespace Smash.Player
 		public float ApexTime => m_apexTime;
 		
 		/// <summary>World-space ground-plane move direction, magnitude 0..1 (analog tilt preserved).</summary>
-		private Vector3 Direction => InputToWorld(m_moveInput);
+		private Vector3 Direction => InputToWorld(m_input.MoveInput);
 		
 		public IState CurrentState { get; set; }
 		public PlayerSubStateMachine CurrentStateMachine { get; set; }
@@ -114,7 +114,6 @@ namespace Smash.Player
 		[HideInInspector] public AbilityStrategy downSpecialAbilityStrategy;
 
 		#endregion AttackStrategies
-		public event Action<bool> OnDash = delegate { };
 		
 		#region Unity Methods
 
@@ -231,60 +230,42 @@ namespace Smash.Player
 		
 		#region Input Handler
 
+		// IInputHandler surface: one-line forwarders into PawnInputRouter (Milestone 5 pass 5.1).
+
 		public override void SetIndex(int index)
 		{
 			PlayerIndex = index;
 		}
 
-		// The discrete DPad channel still fires (it feeds the combo engine until Milestone 8), but once analog Move
-		// input has been seen it no longer drives movement: the analog value is the single source of truth, and the
-		// delayed, axis-snapped DPad commands would otherwise overwrite it.
-		public override void HandleRightInput() => SetDiscreteMoveInput(Vector2.right);
-
-		public override void HandleLeftInput() => SetDiscreteMoveInput(Vector2.left);
-		
-		public override void HandleDpadNullInput() => SetDiscreteMoveInput(Vector2.zero);
-
-		public override void HandleMoveInput(Vector2 input)
-		{
-			m_hasAnalogInput = true;
-			m_moveInput = Vector2.ClampMagnitude(input, 1f);
-		}
+		public override void HandleRightInput() => m_input.HandleRightInput();
+		public override void HandleLeftInput() => m_input.HandleLeftInput();
+		public override void HandleDpadNullInput() => m_input.HandleDpadNullInput();
+		public override void HandleMoveInput(Vector2 input) => m_input.HandleMoveInput(input);
+		public override void HandleUpInput() => m_input.HandleUpInput();
+		public override void HandleDownInput() => m_input.HandleDownInput();
+		public override void HandleJumpInput() => m_input.HandleJumpInput();
+		public override void HandleMainAttackInputStart() => m_input.HandleMainAttackInputStart();
+		public override void HandleMainAttackInputEnd(float heldTime) => m_input.HandleMainAttackInputEnd(heldTime);
+		public override void HandleSideMainAttackInputStart(int direction) => m_input.HandleSideMainAttackInputStart(direction);
+		public override void HandleSideMainAttackInputEnd(float heldTime, int direction) => m_input.HandleSideMainAttackInputEnd(heldTime, direction);
+		public override void HandleUpMainAttackInputStart() => m_input.HandleUpMainAttackInputStart();
+		public override void HandleUpMainAttackInputEnd(float heldTime) => m_input.HandleUpMainAttackInputEnd(heldTime);
+		public override void HandleDownMainAttackInputStart() => m_input.HandleDownMainAttackInputStart();
+		public override void HandleDownMainAttackInputEnd(float heldTime) => m_input.HandleDownMainAttackInputEnd(heldTime);
+		public override void HandleSpecialAttackInputStart() => m_input.HandleSpecialAttackInputStart();
+		public override void HandleSpecialAttackInputEnd(float heldTime) => m_input.HandleSpecialAttackInputEnd(heldTime);
+		public override void HandleSideSpecialAttackInputStart(int direction) => m_input.HandleSideSpecialAttackInputStart(direction);
+		public override void HandleSideSpecialAttackInputEnd(float heldTime, int direction) => m_input.HandleSideSpecialAttackInputEnd(heldTime, direction);
+		public override void HandleDownSpecialAttackInputStart() => m_input.HandleDownSpecialAttackInputStart();
+		public override void HandleDownSpecialAttackInputEnd(float heldTime) => m_input.HandleDownSpecialAttackInputEnd(heldTime);
+		public override void HandleUpSpecialAttackInputStart() => m_input.HandleUpSpecialAttackInputStart();
+		public override void HandleUpSpecialAttackInputEnd(float heldTime) => m_input.HandleUpSpecialAttackInputEnd(heldTime);
 
 		/// <summary>Sets (or clears, with null) the transform move input is read relative to. Milestone 3's camera sets this.</summary>
 		public void SetCameraRelativeTo(Transform cameraTransform) => m_cameraRelativeTo = cameraTransform;
 
-		private void SetDiscreteMoveInput(Vector2 input)
-		{
-			if (m_hasAnalogInput) return;
-			m_moveInput = input;
-		}
-
-		public override void HandleUpInput()
-		{
-			/*if (CurrentState is Ledge)
-			{
-				HandleClimb();
-				return;
-			}*/
-			// else if (CurrentState is WallSlide)
-			// {
-			//  wall jump
-			//  return;
-			// }
-			HandleJumpInput();
-		}
-
-		public override void HandleDownInput()
-		{
-			// if (m_motor.IsGrounded())
-			// {
-			// pass through platform
-			// return;
-			// }
-		}
-		
-		public override void HandleJumpInput()
+		/// <summary>Jump press (from <see cref="PawnInputRouter"/>): jumps now, or buffers it while out of jumps / attacking.</summary>
+		internal void RequestJump()
 		{
 			if (m_numberOfJumps <= 0)
 			{
@@ -319,104 +300,6 @@ namespace Smash.Player
 			HandleJump(m_jumpPower);
 		}
 
-		public override void HandleMainAttackInputStart()
-		{
-			CurrentStateMachine.MainAttackHold = true;
-		}
-
-		public override void HandleMainAttackInputEnd(float heldTime)
-		{
-			CurrentStateMachine.MainAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.MainAttackHold = false;
-			mainAbilityStrategy.SetAbilityModifier(heldTime);
-		}
-		
-		public override void HandleSideMainAttackInputStart(int direction)
-		{
-			Rotate(direction);
-			CurrentStateMachine.SideMainAttackHold = true;
-		}
-		
-		public override void HandleSideMainAttackInputEnd(float heldTime, int direction)
-		{
-			Rotate(direction);
-			CurrentStateMachine.SideMainAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.SideMainAttackHold = false;
-			sideMainAbilityStrategy.SetAbilityModifier(heldTime);
-		}
-		
-		public override void HandleUpMainAttackInputStart()
-		{
-			CurrentStateMachine.UpMainAttackHold = true;
-		}
-		
-		public override void HandleUpMainAttackInputEnd(float heldTime)
-		{
-			CurrentStateMachine.UpMainAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.UpMainAttackHold = false;
-			upMainAbilityStrategy.SetAbilityModifier(heldTime);
-		}
-
-		public override void HandleDownMainAttackInputStart()
-		{
-			CurrentStateMachine.DownMainAttackHold = true;
-		}
-
-		public override void HandleDownMainAttackInputEnd(float heldTime)
-		{
-			CurrentStateMachine.DownMainAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.DownMainAttackHold = false;
-		}
-
-		public override void HandleSpecialAttackInputStart()
-		{
-			// Debug.Log("Special Attack Input Start");
-			CurrentStateMachine.SpecialAttackHold = true;
-		}
-
-		public override void HandleSpecialAttackInputEnd(float heldTime)
-		{
-			// Debug.Log("Special Attack Input End");
-			CurrentStateMachine.SpecialAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.SpecialAttackHold = false;
-			specialAbilityStrategy.SetAbilityModifier(heldTime);
-		}
-
-		public override void HandleSideSpecialAttackInputStart(int direction)
-		{
-			Rotate(direction);
-			CurrentStateMachine.SideSpecialAttackHold = true;
-		}
-
-		public override void HandleSideSpecialAttackInputEnd(float heldTime, int direction)
-		{
-			Rotate(direction);
-			CurrentStateMachine.SideSpecialAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.SideSpecialAttackHold = false;
-		}
-
-		public override void HandleDownSpecialAttackInputStart()
-		{
-			CurrentStateMachine.DownSpecialAttackHold = true;
-		}
-		
-		public override void HandleDownSpecialAttackInputEnd(float heldTime)
-		{
-			CurrentStateMachine.DownSpecialAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.DownSpecialAttackHold = false;
-		}
-		
-		public override void HandleUpSpecialAttackInputStart()
-		{
-			CurrentStateMachine.UpSpecialAttackHold = true;
-		}
-		
-		public override void HandleUpSpecialAttackInputEnd(float heldTime)
-		{
-			CurrentStateMachine.UpSpecialAttackTap = heldTime <= 0.2f; // TODO: remove magic number
-			CurrentStateMachine.UpSpecialAttackHold = false;
-		}
-		
 		#endregion Input Handler
 
 		#region State Setters
@@ -697,7 +580,7 @@ namespace Smash.Player
 		#region Private Methods
 		
 		/// <summary>Side attacks: face screen/camera left (-1) or right (+1).</summary>
-		private void Rotate(int direction)
+		internal void Rotate(int direction)
 		{
 			if (direction == 0) return;
 			/*if (CurrentState is Ledge && !m_isJumping) return;*/
@@ -949,6 +832,7 @@ namespace Smash.Player
 		private void SetUpComponents()
 		{
 			m_tr = transform;
+			m_input = new PawnInputRouter(this);
 			m_motor ??= GetComponent<PlayerMotor>();
 			// m_ledgeDetector ??= GetComponent<LedgeDetector>();
 			m_wallDetector ??= GetComponent<WallDetector>();

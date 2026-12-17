@@ -6,7 +6,6 @@ namespace Smash.Player.States
 	public abstract class PlayerSubStateMachine : PlayerBaseState
 	{
 		protected StateMachine _stateMachine;
-		protected bool _dashPressed;
 
 		private readonly float _mainAttackDuration;
 		private readonly float _sideMainAttackDuration;
@@ -310,18 +309,6 @@ namespace Smash.Player.States
 		}
 
 
-		protected bool DashPredicate<T>()
-		{
-			bool flag = _stateMachine.CurrentState is T && _dashPressed;
-			_dashPressed = false;
-			return flag;
-		}
-
-		protected void PawnOnOnDash(bool value)
-		{
-			_dashPressed = value;
-		}
-		
 		protected void AddTransition(IState from, IState to, IPredicate condition) =>
 			_stateMachine.AddTransition(from, to, condition);
 		

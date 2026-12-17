@@ -36,7 +36,6 @@ namespace Smash.Player.States
 		public override void OnEnter()
 		{
 			base.OnEnter();
-			_pawn.OnDash += PawnOnOnDash;
 			_pawn.CurrentState = this;
 			_stateMachine.SetState(_entry);
 			
@@ -64,7 +63,6 @@ namespace Smash.Player.States
 		public override void OnExit()
 		{
 			base.OnExit();
-			_pawn.OnDash -= PawnOnOnDash;
 			_stateMachine.SetState(_exit);
 		}
 
