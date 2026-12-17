@@ -17,6 +17,8 @@ namespace Smash.World.KOTH
 	{
 		[SerializeField] private CharacterPawn m_pawnPrefab;
 		[SerializeField, Min(1)] private int m_maxPlayers = 4;
+		[Tooltip("Optional. Found in the scene if left empty; without one, pawns get no player cameras.")]
+		[SerializeField] private CameraDirector m_cameraDirector;
 
 		private readonly Dictionary<int, BasePawn> m_pawns = new();
 		private SpawnPointProvider m_spawnPoints;
@@ -30,6 +32,7 @@ namespace Smash.World.KOTH
 		private void Start()
 		{
 			m_spawnPoints = new SpawnPointProvider();
+			if (m_cameraDirector == null) m_cameraDirector = FindFirstObjectByType<CameraDirector>();
 
 			var controllers = PlayerControllerManager.Instance;
 			controllers.OnPlayerJoined += SpawnPawn;
@@ -70,13 +73,20 @@ namespace Smash.World.KOTH
 			pawn.Initialise();
 			m_pawns.Add(playerIndex, pawn);
 
-			PlayerControllerManager.Instance.EnableControllerPlayerInputWithPlayerIndex(playerIndex);
+			var controllers = PlayerControllerManager.Instance;
+			controllers.EnableControllerPlayerInputWithPlayerIndex(playerIndex);
+			if (m_cameraDirector != null)
+			{
+				controllers.TryGetController(playerIndex, out PlayerController controller);
+				m_cameraDirector.AddPlayer(playerIndex, pawn, controller != null ? controller.InputActions : null);
+			}
 		}
 
 		/// <summary>Device lost: pawn goes away, but the spawn point stays reserved for when the device returns.</summary>
 		private void DespawnPawn(int playerIndex)
 		{
 			if (!m_pawns.Remove(playerIndex, out BasePawn pawn)) return;
+			if (m_cameraDirector != null) m_cameraDirector.RemovePlayer(playerIndex);
 			if (pawn != null) Destroy(pawn.gameObject);
 		}
 

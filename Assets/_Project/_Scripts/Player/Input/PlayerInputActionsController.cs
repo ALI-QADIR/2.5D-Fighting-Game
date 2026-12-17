@@ -7,9 +7,11 @@ namespace Smash.Player.Input
     public class PlayerInputActionsController : MonoBehaviour
     {
         private const string k_moveActionPath = "Player/Move";
+        private const string k_lookActionPath = "Player/Look";
 
         private PlayerInput PlayerInput { get; set; }
         private InputAction m_moveAction;
+        private InputAction m_lookAction;
 
         #region Player Input Events
 
@@ -25,6 +27,8 @@ namespace Smash.Player.Input
         public event Action<InputAction.CallbackContext> PausePerformed;
         /// <summary>Analog movement, raised on every change and with zero on release.</summary>
         public event Action<Vector2> Move;
+        /// <summary>Analog camera look (right stick / arrow keys), raised on every change and with zero on release.</summary>
+        public event Action<Vector2> Look;
 
         #endregion Player Input Events
 
@@ -50,41 +54,43 @@ namespace Smash.Player.Input
         public void SetPlayerInputEnabled()
         {
             PlayerInput.SwitchCurrentActionMap("Player");
-            BindMoveAction();
+            Bind(ref m_moveAction, k_moveActionPath, OnMove);
+            Bind(ref m_lookAction, k_lookActionPath, OnLook);
         }
 
         private void OnDestroy()
         {
-            UnbindMoveAction();
+            Unbind(ref m_moveAction, OnMove);
+            Unbind(ref m_lookAction, OnLook);
         }
 
         /// <summary>
-        /// Move is subscribed in code rather than through PlayerInput's Unity Events, so the PlayerController
-        /// prefab needs no new event entry. Bound lazily: PlayerInput copies the actions asset per player, and
-        /// by the time the Player map is enabled the per-player copy exists.
+        /// Analog actions (Move, Look) are subscribed in code rather than through PlayerInput's Unity Events, so the
+        /// PlayerController prefab needs no new event entries. Bound lazily: PlayerInput copies the actions asset
+        /// per player, and by the time the Player map is enabled the per-player copy exists.
         /// </summary>
-        private void BindMoveAction()
+        private void Bind(ref InputAction field, string path, Action<InputAction.CallbackContext> handler)
         {
-            InputAction action = PlayerInput.actions.FindAction(k_moveActionPath);
-            if (action == m_moveAction) return;
+            InputAction action = PlayerInput.actions.FindAction(path);
+            if (action == field) return;
 
-            UnbindMoveAction();
-            m_moveAction = action;
-            if (m_moveAction == null)
+            Unbind(ref field, handler);
+            field = action;
+            if (field == null)
             {
-                Debug.LogWarning($"Input action '{k_moveActionPath}' not found; analog movement disabled.");
+                Debug.LogWarning($"Input action '{path}' not found.");
                 return;
             }
-            m_moveAction.performed += OnMove;
-            m_moveAction.canceled += OnMove;
+            field.performed += handler;
+            field.canceled += handler;
         }
 
-        private void UnbindMoveAction()
+        private static void Unbind(ref InputAction field, Action<InputAction.CallbackContext> handler)
         {
-            if (m_moveAction == null) return;
-            m_moveAction.performed -= OnMove;
-            m_moveAction.canceled -= OnMove;
-            m_moveAction = null;
+            if (field == null) return;
+            field.performed -= handler;
+            field.canceled -= handler;
+            field = null;
         }
         
         public void SetUiInputEnabled()
@@ -116,6 +122,11 @@ namespace Smash.Player.Input
         public void OnMove(InputAction.CallbackContext context)
         {
             Move?.Invoke(context.canceled ? Vector2.zero : context.ReadValue<Vector2>());
+        }
+
+        public void OnLook(InputAction.CallbackContext context)
+        {
+            Look?.Invoke(context.canceled ? Vector2.zero : context.ReadValue<Vector2>());
         }
 
         public void OnNorth(InputAction.CallbackContext context)

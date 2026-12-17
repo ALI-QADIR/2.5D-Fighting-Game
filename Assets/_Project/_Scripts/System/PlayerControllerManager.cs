@@ -70,6 +70,9 @@ namespace Smash.System
 			return true;
 		}
 
+		public bool TryGetController(int playerIndex, out PlayerController controller) =>
+			m_controllers.TryGetValue(playerIndex, out controller);
+
 		public void DisableAllUiInput()
 		{
 			foreach (var ctr in m_controllers.Values)

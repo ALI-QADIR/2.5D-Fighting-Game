@@ -28,6 +28,9 @@ namespace Smash.Player
 		
 		[field:SerializeField] public int PlayerIndex { get; private set; }
 
+		/// <summary>This player's input events (e.g. analog Move/Look) for systems outside the command pipeline.</summary>
+		public PlayerInputActionsController InputActions => _inputActionsController;
+
 		protected override void Awake()
 		{
 			base.Awake();
