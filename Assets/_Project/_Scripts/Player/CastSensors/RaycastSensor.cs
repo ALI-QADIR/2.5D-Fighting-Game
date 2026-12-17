@@ -67,6 +67,8 @@ namespace Smash.Player.CastSensors
 				CastDirection.Down => -m_tr.up,
 				CastDirection.Left => -m_tr.right,
 				CastDirection.Right => m_tr.right,
+				CastDirection.Forward => m_tr.forward,
+				CastDirection.Back => -m_tr.forward,
 				_ => Vector3.one
 			};
 		}

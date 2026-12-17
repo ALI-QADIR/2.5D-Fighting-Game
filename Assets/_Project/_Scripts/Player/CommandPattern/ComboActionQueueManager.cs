@@ -71,6 +71,12 @@ namespace Smash.Player.CommandPattern
 
 		public void AddCommandToComboSequence(IGameplayActionCommand command)
 		{
+			// Analog movement bypasses the combo engine entirely, and is too frequent to log.
+			if (command is MoveActionCommand)
+			{
+				m_commandInvoker.InvokeFinishCommand(command);
+				return;
+			}
 			DebugLog($"Adding to sequence: {command.ActionName}");
 			if (command is DPadNullActionCommand)
 			{

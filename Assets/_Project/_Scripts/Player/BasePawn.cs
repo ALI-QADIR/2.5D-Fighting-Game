@@ -20,6 +20,7 @@ namespace Smash.Player
 		public virtual void HandleRightInput() {}
 		public virtual void HandleLeftInput() {}
 		public virtual void HandleDpadNullInput() {}
+		public virtual void HandleMoveInput(Vector2 input) {}
 		public virtual void HandleUpInput() {}
 		public virtual void HandleDownInput() {}
 		public virtual void HandleJumpInput() {}

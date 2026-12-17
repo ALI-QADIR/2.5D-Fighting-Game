@@ -1,5 +1,6 @@
 using Smash.Player.CommandPattern.ActionCommands;
 using Smash.StructsAndEnums;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Smash.Player.CommandPattern.Controllers
@@ -10,6 +11,7 @@ namespace Smash.Player.CommandPattern.Controllers
 		private float m_verticalInput;
 		private DPadDirection m_currentDPadHorizontalDirection;
 		private DPadDirection m_currentDPadVerticalDirection;
+		private readonly MoveActionCommand m_moveCommand = new();
 		
 		protected override void SetupActions()
 		{
@@ -18,12 +20,20 @@ namespace Smash.Player.CommandPattern.Controllers
 			
 			_inputActionsController.Horizontal += HandleHorizontal;
 			_inputActionsController.Vertical += HandleVertical;
+			_inputActionsController.Move += HandleMove;
 		}
 		
 		protected override void RemoveActions()
 		{
 			_inputActionsController.Horizontal -= HandleHorizontal;
 			_inputActionsController.Vertical -= HandleVertical;
+			_inputActionsController.Move -= HandleMove;
+		}
+
+		private void HandleMove(Vector2 value)
+		{
+			m_moveCommand.Value = value;
+			AddToSequence(m_moveCommand);
 		}
 
 		private void HandleHorizontal(InputAction.CallbackContext ctx)
@@ -61,16 +71,6 @@ namespace Smash.Player.CommandPattern.Controllers
 				DPadDirection.Left => new DPadLeftActionCommand(),
 				DPadDirection.Right => new DPadRightActionCommand(),
 				_ => new DPadNullActionCommand()
-			};
-		}
-		
-		private static void DetermineDirectionFromInput(in float input, out DPadDirection direction)
-		{
-			direction = input switch
-			{
-				> 0.5f => DPadDirection.Right,
-				< -0.5f => DPadDirection.Left,
-				_ => DPadDirection.None
 			};
 		}
 	}

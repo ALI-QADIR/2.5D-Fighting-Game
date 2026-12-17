@@ -6,7 +6,10 @@ namespace Smash.Player.Input
 {
     public class PlayerInputActionsController : MonoBehaviour
     {
+        private const string k_moveActionPath = "Player/Move";
+
         private PlayerInput PlayerInput { get; set; }
+        private InputAction m_moveAction;
 
         #region Player Input Events
 
@@ -20,6 +23,8 @@ namespace Smash.Player.Input
         public event Action<InputAction.CallbackContext> WestPerformed;
         public event Action<InputAction.CallbackContext> TriggerPerformed;
         public event Action<InputAction.CallbackContext> PausePerformed;
+        /// <summary>Analog movement, raised on every change and with zero on release.</summary>
+        public event Action<Vector2> Move;
 
         #endregion Player Input Events
 
@@ -45,6 +50,41 @@ namespace Smash.Player.Input
         public void SetPlayerInputEnabled()
         {
             PlayerInput.SwitchCurrentActionMap("Player");
+            BindMoveAction();
+        }
+
+        private void OnDestroy()
+        {
+            UnbindMoveAction();
+        }
+
+        /// <summary>
+        /// Move is subscribed in code rather than through PlayerInput's Unity Events, so the PlayerController
+        /// prefab needs no new event entry. Bound lazily: PlayerInput copies the actions asset per player, and
+        /// by the time the Player map is enabled the per-player copy exists.
+        /// </summary>
+        private void BindMoveAction()
+        {
+            InputAction action = PlayerInput.actions.FindAction(k_moveActionPath);
+            if (action == m_moveAction) return;
+
+            UnbindMoveAction();
+            m_moveAction = action;
+            if (m_moveAction == null)
+            {
+                Debug.LogWarning($"Input action '{k_moveActionPath}' not found; analog movement disabled.");
+                return;
+            }
+            m_moveAction.performed += OnMove;
+            m_moveAction.canceled += OnMove;
+        }
+
+        private void UnbindMoveAction()
+        {
+            if (m_moveAction == null) return;
+            m_moveAction.performed -= OnMove;
+            m_moveAction.canceled -= OnMove;
+            m_moveAction = null;
         }
         
         public void SetUiInputEnabled()
@@ -71,6 +111,11 @@ namespace Smash.Player.Input
         {
             // TODO: Why does gamepad input first give 0 then other values?
             Vertical?.Invoke(context);
+        }
+
+        public void OnMove(InputAction.CallbackContext context)
+        {
+            Move?.Invoke(context.canceled ? Vector2.zero : context.ReadValue<Vector2>());
         }
 
         public void OnNorth(InputAction.CallbackContext context)

@@ -5,6 +5,8 @@
 		Up,
 		Down,
 		Left,
-		Right
+		Right,
+		Forward,
+		Back
 	}
 }

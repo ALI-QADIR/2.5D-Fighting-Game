@@ -41,7 +41,11 @@ namespace Smash.Player
 		// [SerializeField] private float m_climbUpSpeed = 32f;
 		// [SerializeField] private float m_climbSideSpeed = 25f;
 		// [SerializeField] private float m_wallJumpSideSpeed = 50f;
+		[Tooltip("Seconds to turn 180 degrees. Facing turns toward the move direction at a constant angular speed.")]
 		[SerializeField] private float m_timeToRotate = 0.15f;
+		[Tooltip("Move input is read relative to this transform's ground-plane axes (the gameplay camera). " +
+		         "Null = world axes: stick right = +X, stick up = +Z.")]
+		[SerializeField] private Transform m_cameraRelativeTo;
 		
 		[Header("Timer Values")]
 		[SerializeField] private float m_jumpBufferTime = 0.1f;
@@ -55,9 +59,7 @@ namespace Smash.Player
 		private float m_gravity;
 		private float m_currentFallSpeed;
 		private float m_acceleration;
-		private float m_elapsedRotationTime;
 		private float m_stunDuration;
-		private float m_currentLookAngle;
 		private int m_numberOfJumps;
 		private bool m_isJumping;
 		private bool m_isKnockedBack;
@@ -68,7 +70,12 @@ namespace Smash.Player
 		// private bool m_isLaunching;
 		// private bool m_isClimbing;
 		private Vector3 m_velocity, m_savedVelocity;
-		private Quaternion m_savedRotation, m_targetRotation;
+		private Quaternion m_targetRotation;
+		private Vector2 m_moveInput;
+		private bool m_hasAnalogInput;
+
+		/// <summary>Ground-plane speed below which the pawn counts as standing still (drives Idle/Moving).</summary>
+		private const float k_movingSpeedEpsilon = 0.01f;
 		
 		private int m_targetLayers;
 		private Transform m_tr;
@@ -87,7 +94,8 @@ namespace Smash.Player
 		public float CoyoteTime => m_coyoteTime;
 		public float ApexTime => m_apexTime;
 		
-		private Vector3 Direction { get; set; }
+		/// <summary>World-space ground-plane move direction, magnitude 0..1 (analog tilt preserved).</summary>
+		private Vector3 Direction => InputToWorld(m_moveInput);
 		
 		public IState CurrentState { get; set; }
 		public PlayerSubStateMachine CurrentStateMachine { get; set; }
@@ -210,11 +218,29 @@ namespace Smash.Player
 			PlayerIndex = index;
 		}
 
-		public override void HandleRightInput() => Direction = Vector3.right;
+		// The discrete DPad channel still fires (it feeds the combo engine until Milestone 8), but once analog Move
+		// input has been seen it no longer drives movement: the analog value is the single source of truth, and the
+		// delayed, axis-snapped DPad commands would otherwise overwrite it.
+		public override void HandleRightInput() => SetDiscreteMoveInput(Vector2.right);
 
-		public override void HandleLeftInput() => Direction = Vector3.left;
+		public override void HandleLeftInput() => SetDiscreteMoveInput(Vector2.left);
 		
-		public override void HandleDpadNullInput() => Direction = Vector3.zero;
+		public override void HandleDpadNullInput() => SetDiscreteMoveInput(Vector2.zero);
+
+		public override void HandleMoveInput(Vector2 input)
+		{
+			m_hasAnalogInput = true;
+			m_moveInput = Vector2.ClampMagnitude(input, 1f);
+		}
+
+		/// <summary>Sets (or clears, with null) the transform move input is read relative to. Milestone 3's camera sets this.</summary>
+		public void SetCameraRelativeTo(Transform cameraTransform) => m_cameraRelativeTo = cameraTransform;
+
+		private void SetDiscreteMoveInput(Vector2 input)
+		{
+			if (m_hasAnalogInput) return;
+			m_moveInput = input;
+		}
 
 		public override void HandleUpInput()
 		{
@@ -597,12 +623,6 @@ namespace Smash.Player
 			m_currentMoveSpeed = m_airSpeed;
 		}
 
-		public void SetCrashingFall()
-		{
-			m_gravity = 1000f;
-			m_currentMoveSpeed = 0f;
-		}
-
 		public void SetOnLedge(bool isLedge)
 		{
 			if (isLedge)
@@ -644,8 +664,9 @@ namespace Smash.Player
 			Vector3Math.GetDotProduct(m_savedVelocity, m_tr.up) > 0f && !m_motor.IsGrounded();
 		public bool IsFalling() => 
 			Vector3Math.GetDotProduct(m_savedVelocity, m_tr.up) <= 0f && !m_motor.IsGrounded();
-		public bool IsMoving() => 
-			Vector3Math.GetDotProduct(m_savedVelocity, m_tr.right) != 0f && m_motor.IsGrounded();
+		public bool IsMoving() =>
+			Vector3Math.RemoveDotVector(m_savedVelocity, m_tr.up).sqrMagnitude >
+			k_movingSpeedEpsilon * k_movingSpeedEpsilon && m_motor.IsGrounded();
 		
 		// public bool IsLedgeGrab() => m_ledgeDetector.IsLedgeDetected();
 		public bool IsWallDetected() => m_wallDetector.IsWallDetected();
@@ -657,18 +678,46 @@ namespace Smash.Player
 
 		#region Private Methods
 		
-		private void Rotate(int angle)
+		/// <summary>Side attacks: face screen/camera left (-1) or right (+1).</summary>
+		private void Rotate(int direction)
 		{
-			if (angle == 0) return;
+			if (direction == 0) return;
 			/*if (CurrentState is Ledge && !m_isJumping) return;*/
-			
-			float lookAngle = Mathf.Approximately(angle, -1.0f) ? 179f : 0f;
-			if (Mathf.Approximately(m_currentLookAngle, lookAngle)) return;
-			
-			m_currentLookAngle = lookAngle;
-			m_targetRotation = Quaternion.Euler(0f, lookAngle, 0f);
-			m_savedRotation = m_tr.rotation;
-			m_elapsedRotationTime = 0;
+			SetFacingTarget(InputToWorld(new Vector2(direction, 0f)));
+		}
+
+		/// <summary>
+		/// The character's logical facing axis is its local +X (scanner offsets, projectiles and the wall sensor all
+		/// use transform.right), so "face d" means rotate until transform.right == d.
+		/// </summary>
+		private void SetFacingTarget(Vector3 worldDirection)
+		{
+			Vector3 up = m_tr.up;
+			Vector3 facing = Vector3Math.RemoveDotVector(worldDirection, up);
+			if (facing.sqrMagnitude < k_movingSpeedEpsilon * k_movingSpeedEpsilon) return;
+			m_targetRotation = Quaternion.LookRotation(Vector3.Cross(facing.normalized, up), up);
+		}
+
+		/// <summary>Maps raw stick input onto the ground plane, relative to the camera if one is set.</summary>
+		private Vector3 InputToWorld(Vector2 input)
+		{
+			if (input == Vector2.zero) return Vector3.zero;
+
+			Vector3 up = m_tr != null ? m_tr.up : Vector3.up;
+			Vector3 right = Vector3.right, forward = Vector3.forward;
+			if (m_cameraRelativeTo != null)
+			{
+				Vector3 camRight = Vector3Math.RemoveDotVector(m_cameraRelativeTo.right, up);
+				Vector3 camForward = Vector3Math.RemoveDotVector(m_cameraRelativeTo.forward, up);
+				// A camera looking straight down has no ground-plane forward: derive it from right instead.
+				if (camForward.sqrMagnitude < 1e-4f) camForward = Vector3.Cross(camRight, up);
+				if (camRight.sqrMagnitude > 1e-4f && camForward.sqrMagnitude > 1e-4f)
+				{
+					right = camRight.normalized;
+					forward = camForward.normalized;
+				}
+			}
+			return Vector3.ClampMagnitude(right * input.x + forward * input.y, 1f);
 		}
 
 		/*private void HandleClimb()
@@ -734,22 +783,15 @@ namespace Smash.Player
 
 		private void HandleRotation()
 		{
-			if (m_elapsedRotationTime >= m_timeToRotate)
-			{
-				m_tr.rotation = m_targetRotation;
-				return;
-			}
-			m_elapsedRotationTime += Time.deltaTime;
-			m_tr.rotation = Quaternion.Slerp(m_savedRotation, m_targetRotation, m_elapsedRotationTime / m_timeToRotate);
+			// Constant angular speed: a full 180 degree turn takes m_timeToRotate, smaller corrections are quicker.
+			float maxDegrees = m_timeToRotate > 0f ? 180f / m_timeToRotate * Time.deltaTime : 360f;
+			m_tr.rotation = Quaternion.RotateTowards(m_tr.rotation, m_targetRotation, maxDegrees);
 		}
 
 		private void CheckRotation()
 		{
 			if (!CurrentStateAllowsRotation()) return;
-			if(Direction ==  Vector3.zero) return;
-			Vector3 inputRotation = Vector3.zero;
-			inputRotation.y = Direction.x > 0f ? 0 : 179f;
-			m_targetRotation = Quaternion.Euler(inputRotation);
+			SetFacingTarget(Direction);
 		}
 		
 		private void HandleJump(float jumpPower)
@@ -809,9 +851,10 @@ namespace Smash.Player
 			m_savedVelocity = Vector3Math.RemoveDotVector(m_savedVelocity, m_tr.up);
 		}
 		
+		/// <summary>Clears the whole ground-plane component, keeping only vertical velocity.</summary>
 		private void RemoveHorizontalVelocity()
 		{
-			m_savedVelocity = Vector3Math.RemoveDotVector(m_savedVelocity, m_tr.right);
+			m_savedVelocity = Vector3Math.ExtractDotVector(m_savedVelocity, m_tr.up);
 		}
 
 		private bool CurrentStateAllowsRotation()
@@ -882,6 +925,7 @@ namespace Smash.Player
 			m_currentFallSpeed = m_maxFallSpeed;
 			m_acceleration = m_groundAcceleration;
 			m_numberOfJumps = m_maxNumberOfJumps;
+			m_targetRotation = m_tr.rotation;
 		}
 
 		private void SetUpComponents()

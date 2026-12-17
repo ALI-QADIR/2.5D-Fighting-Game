@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Smash.Player.CommandPattern.ActionCommands
 {
 	public class NorthButtonActionCommand : IGameplayActionCommand
@@ -152,6 +154,28 @@ namespace Smash.Player.CommandPattern.ActionCommands
 		public void FinishActionExecution(IInputHandler inputHandler)
 		{
 			inputHandler.HandleDpadNullInput();
+		}
+	}
+
+	/// <summary>
+	/// Analog movement. Never enters the combo queue (see ComboActionQueueManager). Fired every time the stick
+	/// changes, so each controller reuses one instance and mutates <see cref="Value"/> rather than allocating.
+	/// </summary>
+	public class MoveActionCommand : IGameplayActionCommand
+	{
+		public string ActionName { get; } = "Move";
+		public float HeldDuration { get; set; }
+		public int PlayerIndex { get; set; }
+		public bool IsFinished { get; set; }
+		public Vector2 Value { get; set; }
+
+		public void StartActionExecution(IInputHandler inputHandler)
+		{
+		}
+
+		public void FinishActionExecution(IInputHandler inputHandler)
+		{
+			inputHandler.HandleMoveInput(Value);
 		}
 	}
 }

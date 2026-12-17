@@ -1,4 +1,5 @@
 ﻿using Smash.Player.CommandPattern.ActionCommands;
+using UnityEngine;
 
 namespace Smash.Player
 {
@@ -10,6 +11,9 @@ namespace Smash.Player
 		public void HandleLeftInput();
 
 		public void HandleDpadNullInput();
+
+		/// <summary>Continuous analog movement (left stick / WASD), raw input space. Bypasses the combo queue.</summary>
+		public void HandleMoveInput(Vector2 input);
 
 		public void HandleUpInput();
 
